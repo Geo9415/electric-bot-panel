@@ -1,6 +1,8 @@
-/* Electric_bot panel — Telegram Web App, JS vanilla sin dependencias.
- * Lee data.json (contrato en README.md), lo pinta por canal/circuito y
- * usa themeParams de Telegram con fallback para navegador normal.
+/* Electric_bot panel v2 — dashboard Telegram Web App.
+ * Lee data.json (contrato v1 + campos v2 añadidos), pinta Dashboard y
+ * detalle por circuito. Gráficos con ECharts y iconos Lucide solo si el
+ * CDN cargó (typeof): sin ellos la página muestra estado, 24 h y eventos.
+ * Todo texto dinámico va por textContent/createElement (sin innerHTML).
  */
 (function () {
   "use strict";
@@ -11,6 +13,8 @@
     "accent_text_color", "section_bg_color", "section_header_text_color",
     "subtitle_text_color", "destructive_text_color"
   ];
+
+  /* ---------- Telegram ---------- */
 
   function aplicarTemaTelegram() {
     var tg = window.Telegram && window.Telegram.WebApp;
@@ -33,6 +37,56 @@
     if (typeof tg.onEvent === "function") {
       tg.onEvent("themeChanged", aplicarTemaTelegram);
     }
+    if (tg.BackButton && typeof tg.BackButton.onClick === "function") {
+      try { tg.BackButton.onClick(mostrarDashboard); } catch (e) { /* sin BackButton */ }
+    }
+  }
+
+  function actualizarBackButton() {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || !tg.BackButton) return;
+    try {
+      if (vistaActual === "detalle" && typeof tg.BackButton.show === "function") {
+        tg.BackButton.show();
+      } else if (typeof tg.BackButton.hide === "function") {
+        tg.BackButton.hide();
+      }
+    } catch (e) { /* BackButton no disponible */ }
+  }
+
+  /* ---------- Constantes de presentación ---------- */
+
+  var ESTADOS = {
+    con_luz: { texto: "Con luz" },
+    sin_luz: { texto: "Sin luz" },
+    desconocido: { texto: "Desconocido" }
+  };
+
+  var ICONO_CANAL = { habana: "building-2", sierpe: "church", une: "mountain" };
+
+  var ETIQUETA_NAV = {
+    A800: "A800 · La Habana",
+    C50: "C50 · La Sierpe",
+    L1675: "L1675",
+    MV: "MV · Montes Verdes"
+  };
+
+  /* Silueta esquemática (path en index.html) trazada a mano alzada desde
+   * este bbox lon/lat; misma proyección equirectangular para los pines.
+   * viewBox del SVG: 1100×370 = 100 unidades por grado (11° × 3,7°). */
+  var BBOX_CUBA = { minLon: -85, maxLon: -74, minLat: 19.8, maxLat: 23.5 };
+  var PINES = {
+    A800: { lat: 23.11, lon: -82.37, etiqueta: "A800", provincia: "La Habana" },
+    C50: { lat: 21.93, lon: -79.44, etiqueta: "C50", provincia: "Sancti Spíritus / La Sierpe" },
+    MV: { lat: 20.38, lon: -76.64, etiqueta: "MV", provincia: "Granma" }
+    /* L1675: sin pin, comparte zona con C50 */
+  };
+
+  function proyectar(lon, lat) {
+    return {
+      x: ((lon - BBOX_CUBA.minLon) / (BBOX_CUBA.maxLon - BBOX_CUBA.minLon)) * 100,
+      y: ((BBOX_CUBA.maxLat - lat) / (BBOX_CUBA.maxLat - BBOX_CUBA.minLat)) * 100
+    };
   }
 
   /* ---------- Formatos ---------- */
@@ -62,178 +116,622 @@
     }).format(fecha);
   }
 
+  function diaLocal(fecha) {
+    return new Intl.DateTimeFormat(undefined, {
+      day: "2-digit", month: "short"
+    }).format(fecha);
+  }
+
+  function horaLocal(fecha) {
+    return new Intl.DateTimeFormat(undefined, {
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+    }).format(fecha);
+  }
+
   function parseFecha(texto) {
     if (!texto) return null;
     var fecha = new Date(texto);
     return isNaN(fecha.getTime()) ? null : fecha;
   }
 
-  /* ---------- Estado de la vista ---------- */
+  function esNumero(valor) { return typeof valor === "number" && isFinite(valor); }
+
+  /* ---------- DOM helpers ---------- */
 
   var datos = null;
-  var canalActual = null;
+  var vistaActual = "dashboard";
+  var circuitoActual = null;
+  var rangoHistorial = "7d";
   var cargando = false;
+  var historialChart = null;
+  var diasChart = null;
+  var sparkCharts = {}; /* clave de circuito -> instancia ECharts */
 
   function el(id) { return document.getElementById(id); }
 
   function vaciar(nodo) {
-    while (nodo.firstChild) nodo.removeChild(nodo.firstChild);
+    while (nodo && nodo.firstChild) nodo.removeChild(nodo.firstChild);
   }
 
-  function parrafo(texto, clase) {
-    var p = document.createElement("p");
-    if (clase) p.className = clase;
-    p.textContent = texto;
-    return p;
+  function crear(tag, clase, texto) {
+    var nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto != null) nodo.textContent = texto;
+    return nodo;
   }
+
+  function parrafo(texto, clase) { return crear("p", clase, texto); }
+
+  function icono(nombre, clase) {
+    var i = document.createElement("i");
+    i.setAttribute("data-lucide", nombre);
+    if (clase) i.className = clase;
+    i.setAttribute("aria-hidden", "true");
+    return i;
+  }
+
+  function refrescarIconos() {
+    if (typeof window.lucide !== "undefined" && window.lucide &&
+        typeof window.lucide.createIcons === "function") {
+      try { window.lucide.createIcons(); } catch (e) { /* iconos no críticos */ }
+    }
+  }
+
+  function hayECharts() {
+    return typeof window.echarts !== "undefined" && window.echarts &&
+      typeof window.echarts.init === "function";
+  }
+
+  function textoTema() {
+    var claro = window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return claro ? "#e4e4e7" : "#27272a";
+  }
+
+  /* ---------- Datos ---------- */
+
+  function listaCircuitos() {
+    var lista = [];
+    if (!datos || !datos.canales) return lista;
+    datos.canales.forEach(function (canal) {
+      (canal.circuitos || []).forEach(function (circuito) {
+        lista.push({ canal: canal, circuito: circuito });
+      });
+    });
+    return lista;
+  }
+
+  function buscarCircuito(clave) {
+    var encontrados = listaCircuitos().filter(function (item) {
+      return item.circuito.clave === clave;
+    });
+    return encontrados.length ? encontrados[0] : null;
+  }
+
+  function infoEstado(circuito) {
+    return ESTADOS[circuito.estado] || ESTADOS.desconocido;
+  }
+
+  function pildora(circuito) {
+    var clase = ESTADOS[circuito.estado] ? circuito.estado : "desconocido";
+    return crear("span", "estado-badge " + clase, infoEstado(circuito).texto);
+  }
+
+  function resumen24Texto(circuito) {
+    var resumen = circuito.ultimas_24h;
+    if (resumen && esNumero(resumen.con_luz_min) && esNumero(resumen.sin_luz_min)) {
+      return "Últimas 24 h: " + minutosAhumanos(resumen.con_luz_min) +
+        " con luz · " + minutosAhumanos(resumen.sin_luz_min) + " sin luz";
+    }
+    return "Últimas 24 h: sin datos.";
+  }
+
+  function duracionDestacada(circuito) {
+    var desde = parseFecha(circuito.desde);
+    if (circuito.estado === "sin_luz" && desde && esNumero(circuito.duracion_min)) {
+      return minutosAhumanos(circuito.duracion_min) + " · Desde: " + fechaLocal(desde);
+    }
+    if (circuito.estado === "con_luz") return "Sin apagón";
+    return "Sin datos";
+  }
+
+  /* ---------- Cabecera / actualizado ---------- */
 
   function pintarActualizado() {
-    var nodo = el("actualizado");
-    if (!datos || !datos.generado_en) {
-      nodo.textContent = "Sin datos todavía";
+    var textoMovil = "Sin datos todavía";
+    var textoSidebar = "Sin datos todavía";
+    if (datos && datos.generado_en) {
+      var generado = parseFecha(datos.generado_en);
+      if (generado) {
+        textoMovil = "Actualizado " + haceTexto(generado) + " · " + fechaLocal(generado);
+        textoSidebar = "En línea · Última actualización: " + fechaLocal(generado);
+      } else {
+        textoMovil = "Actualizado: " + datos.generado_en;
+        textoSidebar = "En línea · Última actualización: " + datos.generado_en;
+      }
+    }
+    var movil = el("actualizado");
+    if (movil) movil.textContent = textoMovil;
+    var sidebar = el("sidebar-actualizado");
+    if (sidebar) sidebar.textContent = textoSidebar;
+  }
+
+  /* ---------- Navegación ---------- */
+
+  function botonNavDashboard() {
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "nav-btn" + (vistaActual === "dashboard" ? " activo" : "");
+    boton.appendChild(icono("layout-dashboard", "icono"));
+    boton.appendChild(crear("span", null, "Dashboard"));
+    boton.addEventListener("click", mostrarDashboard);
+    return boton;
+  }
+
+  function botonNavCircuito(item, etiquetaCorta) {
+    var circuito = item.circuito;
+    var boton = document.createElement("button");
+    boton.type = "button";
+    var activo = vistaActual === "detalle" && circuitoActual === circuito.clave;
+    boton.className = "nav-btn" + (activo ? " activo" : "");
+    boton.appendChild(icono("zap", "icono"));
+    var etiqueta = etiquetaCorta
+      ? circuito.clave
+      : (ETIQUETA_NAV[circuito.clave] || circuito.nombre || circuito.clave);
+    boton.appendChild(crear("span", null, etiqueta));
+    var claseEstado = ESTADOS[circuito.estado] ? circuito.estado : "desconocido";
+    boton.appendChild(crear("span", "nav-punto " + claseEstado));
+    boton.addEventListener("click", function () { mostrarDetalle(circuito.clave); });
+    return boton;
+  }
+
+  function pintarNavegacion() {
+    var sidebar = el("nav-sidebar");
+    var inferior = el("nav-inferior");
+    vaciar(sidebar);
+    vaciar(inferior);
+    if (!datos) return;
+    sidebar.appendChild(botonNavDashboard());
+    inferior.appendChild(botonNavDashboard());
+    listaCircuitos().forEach(function (item) {
+      sidebar.appendChild(botonNavCircuito(item, false));
+      inferior.appendChild(botonNavCircuito(item, true));
+    });
+    refrescarIconos();
+  }
+
+  /* ---------- Dashboard: KPIs ---------- */
+
+  function pintarKPIs() {
+    var circuitos = listaCircuitos().map(function (item) { return item.circuito; });
+    var total = circuitos.length;
+    var enServicio = circuitos.filter(function (c) { return c.estado === "con_luz"; }).length;
+    var conApagon = circuitos.filter(function (c) { return c.estado === "sin_luz"; }).length;
+    var duraciones = circuitos
+      .filter(function (c) { return c.estado === "sin_luz" && esNumero(c.duracion_min); })
+      .map(function (c) { return c.duracion_min; });
+    function pct(n) { return total > 0 ? Math.round((n / total) * 100) + " %" : ""; }
+    el("kpi-total").textContent = total > 0 ? String(total) : "—";
+    el("kpi-en-servicio").textContent = total > 0 ? String(enServicio) : "—";
+    el("kpi-en-servicio-pct").textContent = total > 0 ? pct(enServicio) : "";
+    el("kpi-con-apagon").textContent = total > 0 ? String(conApagon) : "—";
+    el("kpi-con-apagon-pct").textContent = total > 0 ? pct(conApagon) : "";
+    el("kpi-tiempo-promedio").textContent = duraciones.length
+      ? minutosAhumanos(duraciones.reduce(function (a, b) { return a + b; }, 0) / duraciones.length)
+      : "—";
+  }
+
+  /* ---------- Dashboard: historial (ECharts, step) ---------- */
+
+  function pintarHistorial() {
+    var contenedor = el("historial-chart");
+    var fallback = el("historial-fallback");
+    var serie = (datos && Array.isArray(datos.series_7d)) ? datos.series_7d : [];
+    if (!hayECharts() || serie.length === 0) {
+      fallback.hidden = false;
+      contenedor.hidden = true;
       return;
     }
-    var generado = parseFecha(datos.generado_en);
-    if (!generado) {
-      nodo.textContent = "Actualizado: " + datos.generado_en;
-      return;
-    }
-    nodo.textContent = "Actualizado " + haceTexto(generado) +
-      " · " + fechaLocal(generado);
+    fallback.hidden = true;
+    contenedor.hidden = false;
+
+    var puntos = rangoHistorial === "24h" ? serie.slice(-48)
+      : rangoHistorial === "48h" ? serie.slice(-96)
+      : serie;
+    var etapas = puntos.map(function (p) {
+      var f = parseFecha(p.t);
+      return f ? horaLocal(f) : String(p.t || "");
+    });
+    var totalCircuitos = listaCircuitos().length;
+
+    if (!historialChart) historialChart = window.echarts.init(contenedor);
+    historialChart.setOption({
+      animation: false,
+      textStyle: { color: textoTema() },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "line" },
+        formatter: function (params) {
+          var lineas = [params.length ? params[0].name : ""];
+          params.forEach(function (p) {
+            lineas.push(p.marker + " " + p.seriesName + ": " + p.value);
+          });
+          return lineas.join("\n");
+        }
+      },
+      legend: { textStyle: { color: textoTema() }, data: ["En servicio", "Con apagón"] },
+      grid: { left: 8, right: 12, top: 34, bottom: 4, containLabel: true },
+      xAxis: {
+        type: "category",
+        data: etapas,
+        boundaryGap: false,
+        axisLabel: { color: textoTema(), hideOverlap: true }
+      },
+      yAxis: {
+        type: "value",
+        min: 0,
+        max: totalCircuitos > 0 ? totalCircuitos : undefined,
+        interval: 1,
+        axisLabel: { color: textoTema() },
+        splitLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } }
+      },
+      series: [{
+        name: "En servicio",
+        type: "line",
+        step: "end",          /* función escalón: sin suavizado cosmético */
+        smooth: false,
+        showSymbol: false,
+        data: puntos.map(function (p) { return esNumero(p.en_servicio) ? p.en_servicio : 0; }),
+        lineStyle: { color: "#22c55e", width: 2 },
+        itemStyle: { color: "#22c55e" },
+        areaStyle: { color: "rgba(34,197,94,0.35)" }
+      }, {
+        name: "Con apagón",
+        type: "line",
+        step: "end",          /* función escalón: sin suavizado cosmético */
+        smooth: false,
+        showSymbol: false,
+        data: puntos.map(function (p) { return esNumero(p.con_apagon) ? p.con_apagon : 0; }),
+        lineStyle: { color: "#ef4444", width: 2 },
+        itemStyle: { color: "#ef4444" },
+        areaStyle: { color: "rgba(239,68,68,0.35)" }
+      }]
+    }, true);
+    try { historialChart.resize(); } catch (e) { /* noop */ }
   }
 
-  function guardarCanal(clave) {
-    canalActual = clave;
-    try { localStorage.setItem("panel-canal", clave); } catch (e) { /* sin storage */ }
-  }
+  /* ---------- Dashboard: mapa ---------- */
 
-  function canalGuardado() {
-    try { return localStorage.getItem("panel-canal"); } catch (e) { return null; }
-  }
-
-  function pintarSelector() {
-    var nav = el("selector-canal");
-    vaciar(nav);
-    if (!datos || !datos.canales) return;
-    datos.canales.forEach(function (canal) {
+  function pintarMapa() {
+    var contenedor = el("pines-mapa");
+    vaciar(contenedor);
+    Object.keys(PINES).forEach(function (clave) {
+      var encontrado = buscarCircuito(clave);
+      if (!encontrado) return;
+      var def = PINES[clave];
+      var circuito = encontrado.circuito;
+      var pos = proyectar(def.lon, def.lat);
       var boton = document.createElement("button");
       boton.type = "button";
-      boton.textContent = canal.nombre || canal.clave;
-      boton.setAttribute(
-        "aria-pressed", canal.clave === canalActual ? "true" : "false"
-      );
-      boton.addEventListener("click", function () {
-        guardarCanal(canal.clave);
-        pintarSelector();
-        pintarCircuitos();
-      });
-      nav.appendChild(boton);
+      var claseEstado = ESTADOS[circuito.estado] ? circuito.estado : "desconocido";
+      boton.className = "pin " + claseEstado +
+        (pos.x > 70 ? " pin--derecha" : pos.x < 30 ? " pin--izquierda" : "");
+      boton.style.left = pos.x + "%";
+      boton.style.top = pos.y + "%";
+      boton.setAttribute("aria-label",
+        circuito.nombre || def.etiqueta + " — " + def.provincia);
+
+      var etiqueta = crear("span", "pin-label");
+      etiqueta.appendChild(crear("strong", null, def.etiqueta));
+      etiqueta.appendChild(document.createTextNode(def.provincia));
+      boton.appendChild(etiqueta);
+      boton.appendChild(crear("span", "pin-dot"));
+      boton.addEventListener("click", function () { mostrarDetalle(clave); });
+      contenedor.appendChild(boton);
     });
   }
 
-  var ESTADOS = {
-    con_luz: { icono: "💡", texto: "Con luz" },
-    sin_luz: { icono: "🌑", texto: "Sin luz" },
-    desconocido: { icono: "❓", texto: "Desconocido" }
-  };
+  /* ---------- Dashboard: tarjetas + sparkline ---------- */
 
-  function tarjetaDe(circuito) {
-    var tarjeta = document.createElement("section");
-    tarjeta.className = "tarjeta";
+  function destruirSparklines() {
+    Object.keys(sparkCharts).forEach(function (clave) {
+      try { sparkCharts[clave].dispose(); } catch (e) { /* ya destruido */ }
+      delete sparkCharts[clave];
+    });
+  }
 
-    var titulo = document.createElement("h2");
-    titulo.textContent = circuito.nombre || circuito.clave;
-    tarjeta.appendChild(titulo);
+  function inicializarSparklines() {
+    destruirSparklines();
+    if (!hayECharts()) return;
+    listaCircuitos().forEach(function (item) {
+      var circuito = item.circuito;
+      var contenedor = document.getElementById("spark-" + circuito.clave);
+      var fallback = document.getElementById("spark-fallback-" + circuito.clave);
+      if (!contenedor || !Array.isArray(circuito.serie_24h) ||
+          circuito.serie_24h.length === 0) {
+        return; /* se queda el fallback de texto */
+      }
+      if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
+      var color = circuito.estado === "sin_luz" ? "#ef4444"
+        : circuito.estado === "con_luz" ? "#22c55e" : "#9ca3af";
+      var chart = window.echarts.init(contenedor);
+      chart.setOption({
+        animation: false,
+        grid: { left: 0, right: 0, top: 4, bottom: 0, containLabel: false },
+        xAxis: { type: "category", show: false, boundaryGap: false,
+          data: circuito.serie_24h.map(function (_, i) { return i; }) },
+        yAxis: { type: "value", show: false, max: 60 },
+        tooltip: {
+          trigger: "axis",
+          formatter: function (params) {
+            var valor = params.length ? params[0].value : 0;
+            return valor + " min sin luz en esa hora";
+          }
+        },
+        series: [{
+          type: "line",
+          step: "end",
+          smooth: false,
+          showSymbol: false,
+          data: circuito.serie_24h.map(function (v) { return esNumero(v) ? v : 0; }),
+          lineStyle: { color: color, width: 1.5 },
+          itemStyle: { color: color },
+          areaStyle: { color: color, opacity: 0.3 }
+        }]
+      });
+      sparkCharts[circuito.clave] = chart;
+      if (fallback) fallback.hidden = true;
+    });
+  }
 
-    var estado = ESTADOS[circuito.estado] || ESTADOS.desconocido;
-    var insignia = document.createElement("span");
-    insignia.className = "estado-badge " + circuito.estado;
-    insignia.textContent = estado.icono + " " + estado.texto;
-    tarjeta.appendChild(insignia);
+  function tarjetaDe(item) {
+    var canal = item.canal;
+    var circuito = item.circuito;
+    var claseEstado = ESTADOS[circuito.estado] ? circuito.estado : "desconocido";
+
+    var tarjeta = crear("article", "tarjeta tarjeta-circuito " + claseEstado);
+
+    var cabecera = crear("div", "tarjeta-cabecera");
+    var claseTile = ["habana", "sierpe", "une"].indexOf(canal.clave) >= 0
+      ? "tile-canal tile-" + canal.clave : "tile-canal tile-defecto";
+    var tile = crear("div", claseTile);
+    tile.appendChild(icono(ICONO_CANAL[canal.clave] || "zap", "icono"));
+    cabecera.appendChild(tile);
+
+    var textoCab = crear("div", "tarjeta-cabecera-texto");
+    textoCab.appendChild(crear("h3", null, circuito.nombre || circuito.clave));
+    textoCab.appendChild(parrafo(canal.nombre || canal.clave, "canal-nombre oc-muted"));
+    cabecera.appendChild(textoCab);
+    cabecera.appendChild(pildora(circuito));
+    tarjeta.appendChild(cabecera);
+
+    tarjeta.appendChild(parrafo(duracionDestacada(circuito), "duracion-destacada"));
 
     var desde = parseFecha(circuito.desde);
-    if (desde) {
-      var lineaDesde = document.createElement("p");
-      var etiqueta = document.createElement("span");
-      etiqueta.className = "etiqueta";
-      etiqueta.textContent = "Desde: ";
-      lineaDesde.appendChild(etiqueta);
-      lineaDesde.appendChild(
-        document.createTextNode(fechaLocal(desde) + " (" + haceTexto(desde) + ")")
-      );
-      tarjeta.appendChild(lineaDesde);
-    } else if (circuito.estado === "desconocido") {
-      tarjeta.appendChild(parrafo("Sin eventos registrados.", "etiqueta"));
+    if (desde && circuito.estado === "con_luz") {
+      tarjeta.appendChild(parrafo(
+        "Con servicio desde: " + fechaLocal(desde) + " (" + haceTexto(desde) + ")",
+        "oc-muted"));
     }
+    tarjeta.appendChild(parrafo(resumen24Texto(circuito)));
 
-    var resumen = circuito.ultimas_24h;
-    if (resumen && typeof resumen.con_luz_min === "number" &&
-        typeof resumen.sin_luz_min === "number") {
-      var linea24 = document.createElement("p");
-      var etiqueta24 = document.createElement("span");
-      etiqueta24.className = "etiqueta";
-      etiqueta24.textContent = "Últimas 24 h: ";
-      linea24.appendChild(etiqueta24);
-      linea24.appendChild(document.createTextNode(
-        minutosAhumanos(resumen.con_luz_min) + " con luz · " +
-        minutosAhumanos(resumen.sin_luz_min) + " sin luz"
-      ));
-      tarjeta.appendChild(linea24);
-    } else {
-      tarjeta.appendChild(parrafo("Últimas 24 h: sin datos.", "etiqueta"));
-    }
+    var spark = document.createElement("div");
+    spark.className = "sparkline";
+    spark.id = "spark-" + circuito.clave;
+    spark.setAttribute("role", "img");
+    spark.setAttribute("aria-label", "Minutos sin luz por hora en las últimas 24 horas");
+    tarjeta.appendChild(spark);
+    var fallback = parrafo(resumen24Texto(circuito), "spark-fallback oc-muted");
+    fallback.id = "spark-fallback-" + circuito.clave;
+    tarjeta.appendChild(fallback);
 
-    if (circuito.ultimos_eventos && circuito.ultimos_eventos.length > 0) {
-      var lista = document.createElement("ul");
-      lista.className = "eventos";
-      circuito.ultimos_eventos.slice(0, 5).forEach(function (evento) {
-        var li = document.createElement("li");
-        var tipo = document.createElement("span");
-        tipo.className = "tipo-corte";
-        tipo.textContent = evento.tipo === "CORTE" ? "🔴 Corte"
-          : evento.tipo === "RESTABLECIMIENTO" ? "🟢 Restablecimiento"
-          : String(evento.tipo || "");
-        li.appendChild(tipo);
-
-        var momento = parseFecha(evento.momento);
-        var hora = document.createElement("span");
-        hora.textContent = momento ? fechaLocal(momento) : String(evento.momento || "");
-        li.appendChild(hora);
-
-        if (typeof evento.duracion_min === "number") {
-          var dur = document.createElement("span");
-          dur.textContent = "duró " + minutosAhumanos(evento.duracion_min);
-          li.appendChild(dur);
-        }
-
-        if (evento.origen && evento.origen !== "canal") {
-          var origen = document.createElement("span");
-          origen.className = "origen";
-          origen.textContent = "(" + evento.origen + ")";
-          li.appendChild(origen);
-        }
-        lista.appendChild(li);
-      });
-      tarjeta.appendChild(lista);
-    }
+    var boton = crear("button", "oc-button btn-detalles", "Ver detalles →");
+    boton.type = "button";
+    boton.addEventListener("click", function () { mostrarDetalle(circuito.clave); });
+    tarjeta.appendChild(boton);
     return tarjeta;
   }
 
-  function pintarCircuitos() {
-    var contenedor = el("circuitos");
+  function pintarTarjetas() {
+    var contenedor = el("tarjetas-circuitos");
     vaciar(contenedor);
-    if (!datos || !datos.canales) return;
-    var canal = datos.canales.filter(function (c) {
-      return c.clave === canalActual;
-    })[0];
-    if (!canal) return;
-    (canal.circuitos || []).forEach(function (circuito) {
-      contenedor.appendChild(tarjetaDe(circuito));
+    destruirSparklines();
+    listaCircuitos().forEach(function (item) {
+      contenedor.appendChild(tarjetaDe(item));
     });
-    if (!canal.circuitos || canal.circuitos.length === 0) {
-      contenedor.appendChild(parrafo("Este canal no tiene circuitos.", "oc-muted"));
+    if (listaCircuitos().length === 0) {
+      contenedor.appendChild(parrafo("Sin circuitos en los datos.", "oc-muted"));
+    }
+    refrescarIconos();
+    if (vistaActual === "dashboard") inicializarSparklines();
+  }
+
+  /* ---------- Detalle ---------- */
+
+  function fijarTileDetalle(claveCanal) {
+    var tile = el("detalle-tile");
+    vaciar(tile);
+    tile.className = ["habana", "sierpe", "une"].indexOf(claveCanal) >= 0
+      ? "tile-canal tile-" + claveCanal : "tile-canal tile-defecto";
+    tile.appendChild(icono(ICONO_CANAL[claveCanal] || "zap", "icono"));
+    refrescarIconos();
+  }
+
+  function pintarBarra24(circuito) {
+    var contenedor = el("detalle-barra24");
+    vaciar(contenedor);
+    var resumen = circuito.ultimas_24h;
+    var sinDatos = !(resumen && esNumero(resumen.sin_luz_min) && esNumero(resumen.con_luz_min));
+
+    if (Array.isArray(circuito.serie_24h) && circuito.serie_24h.length === 24 && !sinDatos) {
+      /* De izquierda (hace 24 h) a derecha (ahora), una hora por segmento. */
+      circuito.serie_24h.forEach(function (valor) {
+        var seg = crear("span", "segmento24h");
+        var pct = Math.max(0, Math.min(100, (esNumero(valor) ? valor : 0) / 60 * 100));
+        seg.style.background =
+          "linear-gradient(to right, #ef4444 " + pct + "%, #22c55e " + pct + "%)";
+        contenedor.appendChild(seg);
+      });
+    } else if (!sinDatos) {
+      var conSeg = crear("span", "barra24-fall-con");
+      conSeg.style.flex = String(Math.max(0, resumen.con_luz_min));
+      var sinSeg = crear("span", "barra24-fall-sin");
+      sinSeg.style.flex = String(Math.max(0, resumen.sin_luz_min));
+      contenedor.appendChild(conSeg);
+      contenedor.appendChild(sinSeg);
+    } else {
+      contenedor.appendChild(crear("span", "segmento24h"));
+    }
+    contenedor.setAttribute("aria-label", resumen24Texto(circuito));
+  }
+
+  function pintarGraficoDias(circuito) {
+    var contenedor = el("detalle-chart-dias");
+    var fallback = el("detalle-dias-fallback");
+    var dias = Array.isArray(circuito.dias_7) ? circuito.dias_7 : [];
+    if (!hayECharts() || dias.length === 0) {
+      fallback.hidden = false;
+      contenedor.hidden = true;
+      return;
+    }
+    if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
+    fallback.hidden = true;
+    contenedor.hidden = false;
+    if (!diasChart) diasChart = window.echarts.init(contenedor);
+    diasChart.setOption({
+      animation: false,
+      textStyle: { color: textoTema() },
+      tooltip: {
+        trigger: "axis",
+        formatter: function (params) {
+          if (!params.length) return "";
+          var dato = dias[params[0].dataIndex];
+          var f = dato ? parseFecha(dato.inicio) : null;
+          return (f ? diaLocal(f) : "") + "\nSin luz: " +
+            minutosAhumanos(params[0].value) + "\nCon luz: " +
+            minutosAhumanos(dato && esNumero(dato.con_luz_min) ? dato.con_luz_min : 0);
+        }
+      },
+      grid: { left: 8, right: 12, top: 16, bottom: 4, containLabel: true },
+      xAxis: {
+        type: "category",
+        data: dias.map(function (d) {
+          var f = parseFecha(d.inicio);
+          return f ? diaLocal(f) : String(d.inicio || "");
+        }),
+        axisLabel: { color: textoTema() }
+      },
+      yAxis: {
+        type: "value",
+        max: 1440,
+        axisLabel: {
+          color: textoTema(),
+          formatter: function (v) { return minutosAhumanos(v); }
+        },
+        splitLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } }
+      },
+      series: [{
+        name: "Minutos sin luz",
+        type: "bar",
+        data: dias.map(function (d) { return esNumero(d.sin_luz_min) ? d.sin_luz_min : 0; }),
+        itemStyle: { color: "#ef4444", borderRadius: [4, 4, 0, 0] }
+      }]
+    }, true);
+    try { diasChart.resize(); } catch (e) { /* noop */ }
+  }
+
+  function pintarEventos(circuito) {
+    var contenedor = el("detalle-eventos");
+    vaciar(contenedor);
+    var eventos = Array.isArray(circuito.ultimos_eventos) ? circuito.ultimos_eventos : [];
+    if (eventos.length === 0) {
+      contenedor.appendChild(parrafo("Sin eventos registrados.", "oc-muted"));
+      return;
+    }
+    var lista = crear("ul", "eventos");
+    eventos.forEach(function (evento) {
+      var li = document.createElement("li");
+      var textoTipo = evento.tipo === "CORTE" ? "Corte"
+        : evento.tipo === "RESTABLECIMIENTO" ? "Restablecimiento"
+        : String(evento.tipo || "");
+      li.appendChild(crear("span", "tipo-corte", textoTipo));
+      var momento = parseFecha(evento.momento);
+      li.appendChild(crear("span", null,
+        momento ? fechaLocal(momento) : String(evento.momento || "")));
+      if (esNumero(evento.duracion_min)) {
+        li.appendChild(crear("span", null, "duró " + minutosAhumanos(evento.duracion_min)));
+      }
+      if (evento.origen && evento.origen !== "canal") {
+        li.appendChild(crear("span", "origen", "(" + evento.origen + ")"));
+      }
+      lista.appendChild(li);
+    });
+    contenedor.appendChild(lista);
+  }
+
+  function rellenarDetalle() {
+    var encontrado = buscarCircuito(circuitoActual);
+    if (!encontrado) return;
+    var circuito = encontrado.circuito;
+
+    el("detalle-nombre").textContent = circuito.nombre || circuito.clave;
+    el("detalle-canal").textContent = encontrado.canal.nombre || encontrado.canal.clave;
+    fijarTileDetalle(encontrado.canal.clave);
+
+    var cajaPildora = el("detalle-pildora");
+    vaciar(cajaPildora);
+    cajaPildora.appendChild(pildora(circuito));
+
+    var desde = parseFecha(circuito.desde);
+    el("detalle-desde").textContent = desde
+      ? duracionDestacada(circuito) + " · " + haceTexto(desde)
+      : "Sin eventos registrados.";
+
+    el("detalle-24h-texto").textContent = resumen24Texto(circuito);
+    el("detalle-cortes24").textContent =
+      esNumero(circuito.cortes_24h) ? String(circuito.cortes_24h) : "—";
+    pintarBarra24(circuito);
+    pintarEventos(circuito);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () { pintarGraficoDias(circuito); });
+    } else {
+      pintarGraficoDias(circuito);
     }
   }
+
+  /* ---------- Vistas ---------- */
+
+  function mostrarDashboard() {
+    vistaActual = "dashboard";
+    circuitoActual = null;
+    el("vista-detalle").hidden = true;
+    el("vista-dashboard").hidden = false;
+    actualizarBackButton();
+    pintarNavegacion();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () {
+        if (historialChart) { try { historialChart.resize(); } catch (e) { /* noop */ } }
+        inicializarSparklines();
+      });
+    } else {
+      if (historialChart) { try { historialChart.resize(); } catch (e) { /* noop */ } }
+      inicializarSparklines();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function mostrarDetalle(clave) {
+    vistaActual = "detalle";
+    circuitoActual = clave;
+    el("vista-dashboard").hidden = true;
+    el("vista-detalle").hidden = false;
+    actualizarBackButton();
+    pintarNavegacion();
+    rellenarDetalle();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Carga / error ---------- */
 
   function mostrarError(mensaje) {
     el("estado-carga").hidden = true;
@@ -249,57 +747,86 @@
   function fijarCargando(activo) {
     cargando = activo;
     el("btn-recargar").disabled = activo;
-    el("estado-carga").hidden = activo ? false : true;
+    el("estado-carga").hidden = !activo;
     el("estado-carga").textContent = activo ? "Cargando datos…" : "";
+  }
+
+  function pintarTodo() {
+    pintarActualizado();
+    pintarNavegacion();
+    pintarKPIs();
+    pintarHistorial();
+    pintarMapa();
+    pintarTarjetas();
+    if (vistaActual === "detalle" && circuitoActual) rellenarDetalle();
+    refrescarIconos();
   }
 
   function cargarDatos() {
     if (cargando) return;
     fijarCargando(true);
     ocultarError();
-    var url = "data.json?t=" + Date.now();
-    fetch(url, { cache: "no-store" })
+    fetch("data.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (respuesta) {
-        if (!respuesta.ok) {
-          throw new Error("HTTP " + respuesta.status);
-        }
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
         return respuesta.json();
       })
       .then(function (json) {
-        if (!json || !Array.isArray(json.canales)) {
-          throw new Error("formato inesperado");
-        }
+        if (!json || !Array.isArray(json.canales)) throw new Error("formato inesperado");
         datos = json;
         if (json.fuente) el("fuente").textContent = json.fuente;
-        var guardado = canalGuardado();
-        var existe = json.canales.some(function (c) { return c.clave === guardado; });
-        if (!existe) {
-          canalActual = json.canales.length > 0 ? json.canales[0].clave : null;
-        } else {
-          canalActual = guardado;
-        }
-        pintarActualizado();
-        pintarSelector();
-        pintarCircuitos();
+        pintarTodo();
       })
       .catch(function (err) {
         var detalle = err && err.message ? " (" + err.message + ")" : "";
-        mostrarError(
-          "No se pudieron cargar los datos" + detalle +
-          ". Revisa tu conexión y vuelve a intentarlo."
-        );
+        mostrarError("No se pudieron cargar los datos" + detalle +
+          ". Revisa tu conexión y vuelve a intentarlo.");
       })
-      .then(function () {
-        fijarCargando(false);
-      });
+      .then(function () { fijarCargando(false); });
   }
+
+  /* ---------- Acerca de ---------- */
+
+  function abrirAcerca() { el("acerca-modal").hidden = false; }
+  function cerrarAcerca() { el("acerca-modal").hidden = true; }
+
+  /* ---------- Inicio ---------- */
 
   function iniciar() {
     iniciarTelegram();
     el("btn-recargar").addEventListener("click", cargarDatos);
     el("btn-reintentar").addEventListener("click", cargarDatos);
-    // El "hace X" de la cabecera se refresca sin volver a pedir el JSON.
+    el("btn-volver").addEventListener("click", mostrarDashboard);
+    el("btn-acerca").addEventListener("click", abrirAcerca);
+    el("btn-acerca-pie").addEventListener("click", abrirAcerca);
+    el("btn-cerrar-acerca").addEventListener("click", cerrarAcerca);
+    el("acerca-modal").addEventListener("click", function (evento) {
+      if (evento.target === el("acerca-modal")) cerrarAcerca();
+    });
+    document.querySelectorAll("[data-rango]").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        rangoHistorial = boton.getAttribute("data-rango");
+        document.querySelectorAll("[data-rango]").forEach(function (otro) {
+          otro.setAttribute("aria-pressed",
+            otro === boton ? "true" : "false");
+        });
+        pintarHistorial();
+      });
+    });
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        [historialChart, diasChart].forEach(function (chart) {
+          if (chart) { try { chart.resize(); } catch (e) { /* noop */ } }
+        });
+        Object.keys(sparkCharts).forEach(function (clave) {
+          try { sparkCharts[clave].resize(); } catch (e) { /* noop */ }
+        });
+      }, 150);
+    });
     setInterval(pintarActualizado, 30000);
+    refrescarIconos();
     cargarDatos();
   }
 

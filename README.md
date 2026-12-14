@@ -6,16 +6,30 @@ desde cuándo, el balance de las últimas 24 h y los últimos eventos.
 
 Está pensado para abrirse **desde Telegram** como Web App (botón de
 menú del bot), pero también funciona en un navegador normal. Sin
-frameworks ni build step: HTML/CSS/JS vanilla, listo para **GitHub
-Pages** (repo público `Geo9415/electric-bot-panel`).
+build step ni npm: todo por CDN (Tailwind CSS navegador, ECharts y
+Lucide vía jsDelivr), listo para **GitHub Pages** (repo público
+`Geo9415/electric-bot-panel`). Si un CDN de gráficos/iconos falla, la
+página sigue mostrando estado, balance de 24 h y eventos sin gráficos.
+
+Interfaz v2 (dashboard): en escritorio, sidebar con logo
+(`assets/logo.png`, opcional: si falta, se oculta sin romper el
+layout), navegación a Dashboard y a cada circuito y estado «En línea»;
+en móvil (Telegram), cabecera compacta y navegación inferior fija.
+Vistas simples sin router: Dashboard (KPIs, Historial de Estados con
+step y rangos 24h/48h/7d, Mapa de Circuitos con silueta esquemática de
+Cuba trazada a mano alzada desde el bbox lon/lat declarado en
+`app.js` —sin assets de terceros— y tarjetas con sparkline) y Detalle
+por circuito (barra segmentada de 24 h, minutos sin luz por día,
+cortes en 24 h y últimos eventos).
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Página del panel (carga el script de Telegram). |
-| `style.css` | Estilos; usa las variables `--tg-theme-*` de Telegram con fallback claro/oscuro. |
-| `app.js` | Lee `data.json` sin caché, pinta tarjetas por circuito y estados de carga/error. |
+| `index.html` | Página del panel (carga Telegram, Tailwind, ECharts y Lucide por CDN, sin build). |
+| `style.css` | Variables `--tg-theme-*` de Telegram y componentes propios (sidebar, mapa, barra 24 h, tarjetas) para degradar sin CDN. |
+| `app.js` | Lee `data.json` sin caché, pinta Dashboard y detalle por circuito (KPIs, ECharts, mapa, sparklines) y estados de carga/error. |
+| `assets/` | `logo.png` del dueño (opcional; si no está, el `<img>` se oculta). |
 | `exportar_panel.py` | Exportador (solo stdlib) que genera `data.json` desde las bases del bot. |
 | `data.json` | Foto del estado, generada por el exportador. Se commitea: GitHub Pages lo sirve tal cual. |
 
@@ -52,6 +66,16 @@ de Electric_bot.
 - `ultimas_24h`: solapa los intervalos `CORTE→RESTABLECIMIENTO` con
   las últimas 24 h; `null` si no hay eventos (o ningún corte: el
   tiempo previo al primer corte es desconocido y no se inventa).
+- Campos v2 (añadidos; todos los de v1 quedan intactos):
+  `cortes_24h` (nº de `CORTE` en las últimas 24 h), `serie_24h`
+  (24 valores cronológicos: minutos sin luz por hora; su suma coincide
+  con `ultimas_24h.sin_luz_min`), `dias_7` (7 buckets de 24 h hacia
+  atrás `{inicio, sin_luz_min, con_luz_min}`), `ultimos_eventos` hasta
+  10, y a nivel global `series_7d` (336 puntos cada 30 min durante 7
+  días `{t, en_servicio, con_apagon, desconocido}`; el estado de cada
+  circuito en t es su último evento ≤ t y la suma por punto es el nº
+  de circuitos). El historial se dibuja como función escalón
+  (`step: "end"` en ECharts), sin suavizado.
 
 ### Contrato de datos
 
@@ -69,8 +93,16 @@ de Electric_bot.
        "ultimos_eventos": [
          {"tipo": "CORTE", "momento": "<ISO8601 UTC>",
           "duracion_min": null, "origen": "canal"}
+       ],
+       "cortes_24h": 2,
+       "serie_24h": [0, 0, "… (24 valores)"],
+       "dias_7": [
+         {"inicio": "<ISO8601 UTC>", "sin_luz_min": 600, "con_luz_min": 840}
        ]}
     ]}
+  ],
+  "series_7d": [
+    {"t": "<ISO8601 UTC>", "en_servicio": 2, "con_apagon": 2, "desconocido": 0}
   ]
 }
 ```

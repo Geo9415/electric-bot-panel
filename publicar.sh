@@ -4,6 +4,7 @@
 # el VPS (~/.git-credentials, fuera de este repo): ver README.md.
 set -euo pipefail
 cd "$(dirname "$0")"
+git pull --ff-only -q
 
 ~/electric_bot/.venv/bin/python exportar_panel.py \
     --db-dir ~/electric_bot/db \

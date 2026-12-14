@@ -154,6 +154,105 @@ def _intervalos(filas: list[sqlite3.Row]) -> list[tuple[datetime, datetime | Non
     return tramos
 
 
+def _segundos_sin_luz(
+    tramos: list[tuple[datetime, datetime | None]], inicio: datetime, fin: datetime
+) -> float:
+    """Segundos sin luz dentro de [inicio, fin] según los tramos CORTE→REST."""
+    total = 0.0
+    for desde, hasta in tramos:
+        comienzo = max(desde, inicio)
+        final = min(hasta or fin, fin)
+        if final > comienzo:
+            total += (final - comienzo).total_seconds()
+    return total
+
+
+def _serie_24h(
+    tramos: list[tuple[datetime, datetime | None]], ahora: datetime
+) -> list[int]:
+    """Minutos sin luz en cada hora de las últimas 24 h (cronológico).
+
+    Se reparte por diferencias de acumulados redondeados: la suma de los
+    24 valores coincide exactamente con ``ultimas_24h.sin_luz_min``.
+    """
+    inicio_total = ahora - timedelta(hours=24)
+    acumulado = [
+        _segundos_sin_luz(tramos, inicio_total, inicio_total + timedelta(hours=h))
+        for h in range(25)
+    ]
+    return [
+        int(round(acumulado[h + 1] / 60)) - int(round(acumulado[h] / 60))
+        for h in range(24)
+    ]
+
+
+def _dias_7(
+    tramos: list[tuple[datetime, datetime | None]], ahora: datetime
+) -> list[dict]:
+    """7 buckets de 24 h hacia atrás (cronológico), sin/con luz por día.
+
+    Mismo criterio que ``_ultimas_24h``: con tramos, con_luz = 1440 − sin_luz;
+    sin ningún tramo no se inventa servicio (ambos a 0). Cada bucket se
+    redondea por separado: el último coincide con ``ultimas_24h``.
+    """
+    inicio_total = ahora - timedelta(days=7)
+    dias: list[dict] = []
+    for d in range(7):
+        inicio_d = inicio_total + timedelta(days=d)
+        sin_min = int(round(
+            _segundos_sin_luz(tramos, inicio_d, inicio_d + timedelta(days=1)) / 60
+        ))
+        dias.append(
+            {
+                "inicio": _iso(inicio_total + timedelta(days=d)),
+                "sin_luz_min": sin_min,
+                "con_luz_min": (1440 - sin_min) if tramos else 0,
+            }
+        )
+    return dias
+
+
+def _series_7d(
+    eventos_por_circuito: list[list[tuple[datetime, str]]], ahora: datetime
+) -> list[dict]:
+    """Estado de todos los circuitos cada 30 min durante 7 días (336 puntos).
+
+    El estado de un circuito en t es el de su último evento ≤ t (antes del
+    primer evento: desconocido). Cada punto suma el nº de circuitos.
+    """
+    inicio = ahora - timedelta(days=7)
+    # t_i = inicio + (i+1)·30 min, i=0..335: el último punto es ``ahora``.
+    tiempos = [inicio + timedelta(minutes=30 * (i + 1)) for i in range(336)]
+    indices = [0] * len(eventos_por_circuito)
+    estados = ["desconocido"] * len(eventos_por_circuito)
+    serie: list[dict] = []
+    for t in tiempos:
+        en_servicio = con_apagon = desconocido = 0
+        for n, eventos in enumerate(eventos_por_circuito):
+            idx = indices[n]
+            while idx < len(eventos) and eventos[idx][0] <= t:
+                estados[n] = (
+                    "con_apagon" if eventos[idx][1] == "CORTE" else "en_servicio"
+                )
+                idx += 1
+            indices[n] = idx
+            if estados[n] == "en_servicio":
+                en_servicio += 1
+            elif estados[n] == "con_apagon":
+                con_apagon += 1
+            else:
+                desconocido += 1
+        serie.append(
+            {
+                "t": _iso(t),
+                "en_servicio": en_servicio,
+                "con_apagon": con_apagon,
+                "desconocido": desconocido,
+            }
+        )
+    return serie
+
+
 def _ultimas_24h(filas: list[sqlite3.Row], ahora: datetime) -> dict | None:
     """Minutos con/sin luz en las últimas 24 h, solapando intervalos.
 
@@ -177,8 +276,13 @@ def _ultimas_24h(filas: list[sqlite3.Row], ahora: datetime) -> dict | None:
 
 
 def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
-              ahora: datetime) -> dict:
-    """Estado de un circuito desde la tabla eventos (o desconocido)."""
+              ahora: datetime,
+              registro_eventos: list[tuple[datetime, str]] | None = None) -> dict:
+    """Estado de un circuito desde la tabla eventos (o desconocido).
+
+    Si se pasa ``registro_eventos`` se le añaden los (momento, tipo) del
+    circuito en orden, para construir la ``series_7d`` global.
+    """
     resultado: dict = {
         "clave": clave,
         "nombre": nombre,
@@ -187,6 +291,9 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
         "duracion_min": None,
         "ultimas_24h": None,
         "ultimos_eventos": [],
+        "cortes_24h": 0,
+        "serie_24h": [0] * 24,
+        "dias_7": _dias_7([], ahora),
     }
     if con is None:
         return resultado
@@ -216,7 +323,21 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
         minutos = int((ahora - desde).total_seconds() // 60)
         resultado["duracion_min"] = max(0, minutos)
 
+    if registro_eventos is not None:
+        registro_eventos.extend(
+            (_parse_fecha(fila["momento_utc"]), fila["tipo"]) for fila in filas
+        )
     resultado["ultimas_24h"] = _ultimas_24h(filas, ahora)
+    tramos = _intervalos(filas)
+    inicio_24h = ahora - timedelta(hours=24)
+    resultado["cortes_24h"] = sum(
+        1
+        for fila in filas
+        if fila["tipo"] == "CORTE"
+        and inicio_24h <= _parse_fecha(fila["momento_utc"]) <= ahora
+    )
+    resultado["serie_24h"] = _serie_24h(tramos, ahora)
+    resultado["dias_7"] = _dias_7(tramos, ahora)
     resultado["ultimos_eventos"] = [
         {
             "tipo": fila["tipo"],
@@ -224,7 +345,7 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
             "duracion_min": fila["duracion_min"],
             "origen": fila["origen"],
         }
-        for fila in reversed(filas[-5:])
+        for fila in reversed(filas[-10:])
     ]
     return resultado
 
@@ -232,6 +353,7 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
 def generar(db_dir: Path, config_dir: Path, ahora: datetime) -> dict:
     """Construye el documento completo del panel."""
     canales: list[dict] = []
+    eventos_por_circuito: list[list[tuple[datetime, str]]] = []
     for canal in _canales(config_dir):
         ruta = _ruta_db(db_dir, canal["clave"], canal["config"])
         con: sqlite3.Connection | None = None
@@ -246,10 +368,11 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime) -> dict:
             except sqlite3.Error as exc:
                 print(f"aviso: no se pudo abrir {ruta}: {exc}", file=sys.stderr)
         try:
-            circuitos = [
-                _circuito(con, clave, nombre, ahora)
-                for clave, nombre in canal["circuitos"]
-            ]
+            circuitos = []
+            for clave, nombre in canal["circuitos"]:
+                registro: list[tuple[datetime, str]] = []
+                circuitos.append(_circuito(con, clave, nombre, ahora, registro))
+                eventos_por_circuito.append(registro)
         finally:
             if con is not None:
                 con.close()
@@ -260,6 +383,7 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime) -> dict:
         "generado_en": _iso(ahora),
         "fuente": "Electric_bot · VPS",
         "canales": canales,
+        "series_7d": _series_7d(eventos_por_circuito, ahora),
     }
 
 

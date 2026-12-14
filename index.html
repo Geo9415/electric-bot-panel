@@ -4,32 +4,205 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Electric_bot — Estado eléctrico</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="cabecera">
-    <div class="cabecera-texto">
-      <h1>Estado eléctrico</h1>
-      <p id="actualizado" class="oc-muted">Cargando datos…</p>
+<div class="layout">
+
+  <!-- Sidebar (≥1024px) -->
+  <aside class="sidebar">
+    <div class="sidebar-cabecera">
+      <div class="sidebar-logo">
+        <img src="assets/logo.png" alt="" class="logo-img"
+             onerror="this.onerror=null;this.style.display='none'">
+      </div>
+      <p class="sidebar-nombre">Electric_bot</p>
+      <p class="sidebar-tagline">Cuba siempre informada</p>
     </div>
-    <button id="btn-recargar" type="button" class="oc-button" data-variant="outline">↻ Recargar</button>
-  </header>
+    <nav id="nav-sidebar" class="sidebar-nav" aria-label="Navegación principal"></nav>
+    <button id="btn-acerca" type="button" class="nav-btn">
+      <i data-lucide="info" class="icono" aria-hidden="true"></i>
+      <span>Acerca de</span>
+    </button>
+    <div class="sidebar-pie">
+      <span class="online-dot" aria-hidden="true"></span>
+      <span id="sidebar-actualizado">Sin datos todavía</span>
+    </div>
+  </aside>
 
-  <nav id="selector-canal" class="oc-segmented selector-canal" aria-label="Canal"></nav>
+  <div class="main-col">
+    <!-- Cabecera compacta (<1024px) -->
+    <header class="cabecera-movil">
+      <div class="logo-mini">
+        <img src="assets/logo.png" alt="" class="logo-img logo-img-mini"
+             onerror="this.onerror=null;this.style.display='none'">
+      </div>
+      <div class="cabecera-movil-texto">
+        <p class="cabecera-titulo">Electric_bot</p>
+        <p id="actualizado" class="oc-muted cabecera-actualizado">Cargando datos…</p>
+      </div>
+      <button id="btn-recargar" type="button" class="oc-button" data-variant="outline">↻ Recargar</button>
+    </header>
 
-  <p id="estado-carga" class="oc-muted estado-carga">Cargando…</p>
+    <div class="contenido">
+      <p id="estado-carga" class="oc-muted estado-carga">Cargando…</p>
 
-  <div id="error-caja" class="error-caja" hidden>
-    <p id="error-texto" role="alert"></p>
-    <button id="btn-reintentar" type="button" class="oc-button">Reintentar</button>
+      <div id="error-caja" class="error-caja" hidden>
+        <p id="error-texto" role="alert"></p>
+        <button id="btn-reintentar" type="button" class="oc-button">Reintentar</button>
+      </div>
+
+      <!-- Vista Dashboard -->
+      <main id="vista-dashboard">
+        <h2 class="vista-titulo text-xl font-bold">Dashboard</h2>
+        <p class="oc-muted vista-subtitulo">Estado eléctrico en tiempo real de los circuitos vigilados</p>
+
+        <section class="kpi-grid" aria-label="Indicadores">
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-azul"><i data-lucide="zap" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p id="kpi-total" class="kpi-valor">—</p>
+              <p class="kpi-etiqueta">Circuitos vigilados</p>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-verde"><i data-lucide="check-circle-2" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p class="kpi-valor"><span id="kpi-en-servicio">—</span> <span id="kpi-en-servicio-pct" class="kpi-pct"></span></p>
+              <p class="kpi-etiqueta">En servicio</p>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-rojo"><i data-lucide="alert-triangle" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p class="kpi-valor"><span id="kpi-con-apagon">—</span> <span id="kpi-con-apagon-pct" class="kpi-pct"></span></p>
+              <p class="kpi-etiqueta">Con apagón</p>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-gris"><i data-lucide="clock" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p id="kpi-tiempo-promedio" class="kpi-valor">—</p>
+              <p class="kpi-etiqueta">Tiempo promedio con apagón activo</p>
+            </div>
+          </article>
+        </section>
+
+        <section class="bloque" aria-labelledby="historial-titulo">
+          <div class="bloque-cabecera">
+            <h3 id="historial-titulo" class="bloque-titulo">Historial de Estados</h3>
+            <div class="oc-segmented" role="group" aria-label="Rango del historial">
+              <button type="button" data-rango="24h" aria-pressed="false">24h</button>
+              <button type="button" data-rango="48h" aria-pressed="false">48h</button>
+              <button type="button" data-rango="7d" aria-pressed="true">7d</button>
+            </div>
+          </div>
+          <div id="historial-chart" class="historial-chart" aria-label="Gráfico de circuitos en servicio y con apagón"></div>
+          <p id="historial-fallback" class="oc-muted" hidden>Sin gráfico disponible ahora: consulta el estado por circuito más abajo.</p>
+          <p class="oc-muted nota-grafico">El estado es una función escalón: se mantiene hasta el siguiente evento de cada circuito (sin suavizado).</p>
+        </section>
+
+        <section class="bloque" aria-labelledby="mapa-titulo">
+          <h3 id="mapa-titulo" class="bloque-titulo">Mapa de Circuitos</h3>
+          <div id="mapa-contenedor" class="mapa-contenedor">
+            <!-- Silueta esquemática de Cuba trazada a mano alzada desde un bbox
+                 lon/lat (ver BBOX_CUBA en app.js); sin assets de terceros. -->
+            <svg class="mapa-svg" viewBox="0 0 1100 370" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="mapaGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#0e3a4d"></stop>
+                  <stop offset="1" stop-color="#0b2536"></stop>
+                </linearGradient>
+              </defs>
+              <path class="cuba-path" fill="url(#mapaGrad)" stroke="#2dd4bf" stroke-width="3" stroke-linejoin="round"
+                d="M5,163 L70,155 L140,135 L210,105 L250,40 L263,37 L320,45 L400,35 L460,55 L510,85 L560,95 L600,115 L670,130 L730,160 L790,205 L840,230 L890,240 L910,220 L1050,315 L1085,325 L1040,350 L970,345 L900,353 L840,325 L780,295 L740,265 L700,290 L640,240 L600,170 L540,150 L490,135 L410,145 L370,100 L310,75 L260,65 L200,90 L140,135 L80,155 Z"></path>
+              <ellipse cx="215" cy="185" rx="20" ry="11" fill="url(#mapaGrad)" stroke="#2dd4bf" stroke-width="2"
+                transform="rotate(-18 215 185)"></ellipse>
+            </svg>
+            <div id="pines-mapa"></div>
+          </div>
+          <p class="leyenda-mapa">
+            <span><span class="leyenda-punto punto-verde"></span> En servicio</span>
+            <span><span class="leyenda-punto punto-rojo"></span> Con apagón</span>
+            <span class="oc-muted">L1675 comparte zona con C50 (sin pin propio).</span>
+          </p>
+        </section>
+
+        <section aria-labelledby="circuitos-titulo">
+          <h3 id="circuitos-titulo" class="bloque-titulo">Circuitos</h3>
+          <div id="tarjetas-circuitos" class="tarjetas-grid"></div>
+        </section>
+      </main>
+
+      <!-- Vista detalle de circuito -->
+      <main id="vista-detalle" hidden>
+        <button id="btn-volver" type="button" class="oc-button" data-variant="outline">← Volver</button>
+
+        <article class="detalle-cabecera tarjeta">
+          <div id="detalle-tile" class="tile-canal tile-habana">
+            <i data-lucide="building-2" class="icono icono-tile" aria-hidden="true"></i>
+          </div>
+          <div class="detalle-cabecera-texto">
+            <h2 id="detalle-nombre" class="text-xl font-bold">Circuito</h2>
+            <p id="detalle-canal" class="oc-muted"></p>
+            <p id="detalle-pildora"></p>
+            <p id="detalle-desde" class="detalle-desde"></p>
+          </div>
+        </article>
+
+        <section class="bloque" aria-labelledby="detalle-24h-titulo">
+          <h3 id="detalle-24h-titulo" class="bloque-titulo">Últimas 24 horas</h3>
+          <div id="detalle-barra24" class="barra24" role="img" aria-label="Barra segmentada de las últimas 24 horas"></div>
+          <p id="detalle-24h-texto" class="oc-muted"></p>
+          <p class="detalle-stats">
+            <span>Cortes en 24 h: <strong id="detalle-cortes24">—</strong></span>
+          </p>
+        </section>
+
+        <section class="bloque" aria-labelledby="detalle-dias-titulo">
+          <h3 id="detalle-dias-titulo" class="bloque-titulo">Minutos sin luz por día (7 días)</h3>
+          <div id="detalle-chart-dias" class="dias-chart" aria-label="Gráfico de minutos sin luz por día"></div>
+          <p id="detalle-dias-fallback" class="oc-muted" hidden>Sin gráfico disponible ahora.</p>
+        </section>
+
+        <section class="bloque" aria-labelledby="detalle-eventos-titulo">
+          <h3 id="detalle-eventos-titulo" class="bloque-titulo">Últimos eventos</h3>
+          <div id="detalle-eventos"></div>
+        </section>
+      </main>
+
+      <footer class="pie oc-muted">
+        <span id="fuente">Electric_bot · VPS</span>
+        · <button id="btn-acerca-pie" type="button" class="enlace">Acerca de</button>
+      </footer>
+    </div>
   </div>
+</div>
 
-  <main id="circuitos" class="circuitos" aria-live="polite"></main>
+<!-- Navegación inferior (<1024px) -->
+<nav id="nav-inferior" class="bottom-nav" aria-label="Navegación principal"></nav>
 
-  <footer class="pie oc-muted">
-    <span id="fuente">Electric_bot · VPS</span>
-  </footer>
+<!-- Acerca de -->
+<div id="acerca-modal" class="acerca-modal" hidden>
+  <div class="acerca-caja tarjeta" role="dialog" aria-modal="true" aria-labelledby="acerca-titulo">
+    <h2 id="acerca-titulo" class="text-lg font-bold">Acerca de Electric_bot</h2>
+    <p id="acerca-texto">
+      Panel del bot de vigilancia eléctrica <strong>Electric_bot</strong>: estados por
+      circuito (La Habana, Sancti Spíritus y Granma) calculados desde los eventos
+      registrados por el bot.
+    </p>
+    <p class="oc-muted" id="acerca-datos">
+      Fuente de datos: Electric_bot · VPS. La hora mostrada es tu hora local;
+      los cortes se detectan a la cadencia de los partes de cada canal, así que
+      la hora exacta de un cambio puede variar unos minutos.
+    </p>
+    <button id="btn-cerrar-acerca" type="button" class="oc-button">Cerrar</button>
+  </div>
+</div>
 </body>
 </html>

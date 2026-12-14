@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-14T09:51:56.641348+00:00",
+  "generado_en": "2026-12-14T10:34:46.706935+00:00",
   "fuente": "Electric_bot · VPS",
   "canales": [
     {
@@ -11,10 +11,10 @@
           "nombre": "A800 — Repartos Mazorra y Panamérica",
           "estado": "sin_luz",
           "desde": "2026-12-13T21:29:00+00:00",
-          "duracion_min": 742,
+          "duracion_min": 785,
           "ultimas_24h": {
-            "con_luz_min": 267,
-            "sin_luz_min": 1173
+            "con_luz_min": 224,
+            "sin_luz_min": 1216
           },
           "ultimos_eventos": [
             {
@@ -46,6 +46,100 @@
               "momento": "2026-12-12T20:15:00+00:00",
               "duracion_min": null,
               "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-12T11:17:00+00:00",
+              "duracion_min": 495,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-12T03:02:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-11T18:20:00+00:00",
+              "duracion_min": 384,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-11T11:56:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-11T05:48:15+00:00",
+              "duracion_min": 62,
+              "origen": "canal"
+            }
+          ],
+          "cortes_24h": 2,
+          "serie_24h": [
+            0,
+            27,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            43,
+            0,
+            6,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60
+          ],
+          "dias_7": [
+            {
+              "inicio": "2026-12-07T10:34:46.706935+00:00",
+              "sin_luz_min": 740,
+              "con_luz_min": 700
+            },
+            {
+              "inicio": "2026-12-08T10:34:46.706935+00:00",
+              "sin_luz_min": 853,
+              "con_luz_min": 587
+            },
+            {
+              "inicio": "2026-12-09T10:34:46.706935+00:00",
+              "sin_luz_min": 1028,
+              "con_luz_min": 412
+            },
+            {
+              "inicio": "2026-12-10T10:34:46.706935+00:00",
+              "sin_luz_min": 386,
+              "con_luz_min": 1054
+            },
+            {
+              "inicio": "2026-12-11T10:34:46.706935+00:00",
+              "sin_luz_min": 837,
+              "con_luz_min": 603
+            },
+            {
+              "inicio": "2026-12-12T10:34:46.706935+00:00",
+              "sin_luz_min": 591,
+              "con_luz_min": 849
+            },
+            {
+              "inicio": "2026-12-13T10:34:46.706935+00:00",
+              "sin_luz_min": 1216,
+              "con_luz_min": 224
             }
           ]
         }
@@ -60,10 +154,10 @@
           "nombre": "La Sierpe (circuito 50)",
           "estado": "sin_luz",
           "desde": "2026-12-13T13:15:00+00:00",
-          "duracion_min": 1236,
+          "duracion_min": 1279,
           "ultimas_24h": {
-            "con_luz_min": 203,
-            "sin_luz_min": 1237
+            "con_luz_min": 160,
+            "sin_luz_min": 1280
           },
           "ultimos_eventos": [
             {
@@ -95,6 +189,100 @@
               "momento": "2026-12-09T16:02:00+00:00",
               "duracion_min": null,
               "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-09T13:08:00+00:00",
+              "duracion_min": 727,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-09T01:01:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-08T22:01:00+00:00",
+              "duracion_min": 171,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-08T19:10:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-08T10:19:00+00:00",
+              "duracion_min": 1452,
+              "origen": "canal"
+            }
+          ],
+          "cortes_24h": 1,
+          "serie_24h": [
+            0,
+            0,
+            20,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60
+          ],
+          "dias_7": [
+            {
+              "inicio": "2026-12-07T10:34:46.706935+00:00",
+              "sin_luz_min": 1424,
+              "con_luz_min": 16
+            },
+            {
+              "inicio": "2026-12-08T10:34:46.706935+00:00",
+              "sin_luz_min": 745,
+              "con_luz_min": 695
+            },
+            {
+              "inicio": "2026-12-09T10:34:46.706935+00:00",
+              "sin_luz_min": 1266,
+              "con_luz_min": 174
+            },
+            {
+              "inicio": "2026-12-10T10:34:46.706935+00:00",
+              "sin_luz_min": 1266,
+              "con_luz_min": 174
+            },
+            {
+              "inicio": "2026-12-11T10:34:46.706935+00:00",
+              "sin_luz_min": 865,
+              "con_luz_min": 575
+            },
+            {
+              "inicio": "2026-12-12T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-13T10:34:46.706935+00:00",
+              "sin_luz_min": 1280,
+              "con_luz_min": 160
             }
           ]
         },
@@ -103,7 +291,7 @@
           "nombre": "La Sierpe (línea 1675)",
           "estado": "con_luz",
           "desde": "2026-11-26T20:18:22+00:00",
-          "duracion_min": 25293,
+          "duracion_min": 25336,
           "ultimas_24h": {
             "con_luz_min": 1440,
             "sin_luz_min": 0
@@ -133,6 +321,70 @@
               "duracion_min": null,
               "origen": "canal"
             }
+          ],
+          "cortes_24h": 0,
+          "serie_24h": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dias_7": [
+            {
+              "inicio": "2026-12-07T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-08T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-09T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-10T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-11T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-12T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-13T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            }
           ]
         }
       ]
@@ -146,7 +398,7 @@
           "nombre": "Montes Verdes",
           "estado": "sin_luz",
           "desde": "2026-12-12T10:03:37+00:00",
-          "duracion_min": 2868,
+          "duracion_min": 2911,
           "ultimas_24h": {
             "con_luz_min": 0,
             "sin_luz_min": 1440
@@ -181,10 +433,2122 @@
               "momento": "2026-12-06T08:22:55+00:00",
               "duracion_min": null,
               "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-04T14:15:00+00:00",
+              "duracion_min": 635,
+              "origen": "manual"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-04T03:40:00+00:00",
+              "duracion_min": null,
+              "origen": "manual"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-11-09T19:44:31+00:00",
+              "duracion_min": 557,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-11-09T10:27:18+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-11-03T09:37:56+00:00",
+              "duracion_min": 10561,
+              "origen": "canal"
+            }
+          ],
+          "cortes_24h": 0,
+          "serie_24h": [
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60
+          ],
+          "dias_7": [
+            {
+              "inicio": "2026-12-07T10:34:46.706935+00:00",
+              "sin_luz_min": 0,
+              "con_luz_min": 1440
+            },
+            {
+              "inicio": "2026-12-08T10:34:46.706935+00:00",
+              "sin_luz_min": 699,
+              "con_luz_min": 741
+            },
+            {
+              "inicio": "2026-12-09T10:34:46.706935+00:00",
+              "sin_luz_min": 1440,
+              "con_luz_min": 0
+            },
+            {
+              "inicio": "2026-12-10T10:34:46.706935+00:00",
+              "sin_luz_min": 1440,
+              "con_luz_min": 0
+            },
+            {
+              "inicio": "2026-12-11T10:34:46.706935+00:00",
+              "sin_luz_min": 1288,
+              "con_luz_min": 152
+            },
+            {
+              "inicio": "2026-12-12T10:34:46.706935+00:00",
+              "sin_luz_min": 1440,
+              "con_luz_min": 0
+            },
+            {
+              "inicio": "2026-12-13T10:34:46.706935+00:00",
+              "sin_luz_min": 1440,
+              "con_luz_min": 0
             }
           ]
         }
       ]
+    }
+  ],
+  "series_7d": [
+    {
+      "t": "2026-12-07T11:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T11:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T12:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T12:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T13:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T13:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T14:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T14:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T15:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T15:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T16:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T16:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T17:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T17:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T18:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T18:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T19:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T21:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T22:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T22:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T23:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-07T23:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T00:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T00:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T01:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T01:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T02:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T02:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T03:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T03:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T04:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T04:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T05:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T05:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T06:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T06:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T07:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T07:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T08:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T08:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T09:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T09:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T10:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T10:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T11:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T11:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T12:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T12:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T13:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T13:34:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T14:04:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T14:34:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T15:04:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T15:34:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T16:04:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T16:34:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T17:04:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T17:34:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T18:04:46.706935+00:00",
+      "en_servicio": 4,
+      "con_apagon": 0,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T18:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T19:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T21:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T22:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T22:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T23:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-08T23:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T00:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T00:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T01:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T01:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T02:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T02:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T03:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T03:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T04:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T04:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T05:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T05:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T06:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T06:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T07:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T07:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T08:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T08:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T09:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T09:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T10:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T10:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T11:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T11:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T12:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T12:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T13:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T13:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T14:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T14:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T15:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T15:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T16:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T16:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T17:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T17:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T18:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T18:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T19:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T21:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T22:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T22:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T23:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-09T23:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T00:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T00:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T01:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T01:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T02:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T02:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T03:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T03:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T04:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T04:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T05:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T05:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T06:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T06:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T07:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T07:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T08:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T08:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T09:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T09:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T10:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T10:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T11:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T11:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T12:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T12:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T13:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T13:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T14:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T14:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T15:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T15:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T16:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T16:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T17:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T17:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T18:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T18:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T19:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T21:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T22:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T22:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T23:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-10T23:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T00:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T00:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T01:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T01:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T02:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T02:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T03:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T03:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T04:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T04:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T05:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T05:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T06:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T06:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T07:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T07:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T08:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T08:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T09:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T09:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T10:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T10:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T11:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T11:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T12:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T12:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T13:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T13:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T14:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T14:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T15:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T15:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T16:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T16:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T17:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T17:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T18:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T18:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T19:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T21:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T22:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T22:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T23:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-11T23:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T00:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T00:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T01:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T01:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T02:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T02:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T03:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T03:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T04:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T04:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T05:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T05:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T06:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T06:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T07:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T07:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T08:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T08:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T09:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T09:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T10:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T10:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T11:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T11:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T12:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T12:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T13:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T13:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T14:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T14:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T15:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T15:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T16:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T16:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T17:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T17:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T18:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T18:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T19:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T19:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T20:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T21:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T22:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T22:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T23:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-12T23:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T00:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T00:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T01:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T01:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T02:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T02:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T03:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T03:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T04:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T04:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T05:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T05:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T06:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T06:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T07:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T07:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T08:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T08:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T09:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T09:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T10:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T10:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T11:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T11:34:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T12:04:46.706935+00:00",
+      "en_servicio": 3,
+      "con_apagon": 1,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T12:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T13:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T13:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T14:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T14:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T15:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T15:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T16:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T16:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T17:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T17:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T18:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T18:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T19:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T19:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T20:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T20:34:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T21:04:46.706935+00:00",
+      "en_servicio": 2,
+      "con_apagon": 2,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T21:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T22:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T22:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T23:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-13T23:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T00:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T00:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T01:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T01:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T02:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T02:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T03:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T03:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T04:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T04:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T05:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T05:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T06:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T06:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T07:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T07:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T08:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T08:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T09:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T09:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T10:04:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
+    },
+    {
+      "t": "2026-12-14T10:34:46.706935+00:00",
+      "en_servicio": 1,
+      "con_apagon": 3,
+      "desconocido": 0
     }
   ]
 }
