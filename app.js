@@ -1,6 +1,6 @@
 /* Electric_bot panel v2 — dashboard Telegram Web App.
- * Lee data.json (contrato v1 + campos v2 añadidos), pinta Dashboard y
- * detalle por circuito. Gráficos con ECharts y iconos Lucide solo si el
+ * Lee data.json (contrato v1 + campos v2/v3 añadidos), pinta Dashboard
+ * y detalle v3 por circuito. Gráficos con ECharts y iconos Lucide solo si el
  * CDN cargó (typeof): sin ellos la página muestra estado, 24 h y eventos.
  * Todo texto dinámico va por textContent/createElement (sin innerHTML).
  */
@@ -222,6 +222,9 @@
   var cargando = false;
   var historialChart = null;
   var diasChart = null;
+  var detalleEstadoChart = null;
+  var detalleDonutChart = null;
+  var rangoDetalle = "7d";
   var sparkCharts = {}; /* clave de circuito -> instancia ECharts */
 
   /* Filtro por suscripciones (presentación): null = sin filtro (todo
@@ -822,53 +825,258 @@
 
   /* ---------- Detalle ---------- */
 
-  function fijarTileDetalle(claveCanal) {
-    var tile = el("detalle-tile");
-    vaciar(tile);
-    rellenarTile(tile, claveCanal);
+  /* Banner del detalle: gradiente+icono de canal de fondo; la foto
+   * (object-cover) lo cubre si carga y se retira si falla, dejando el
+   * tile degradado. Misma idea que rellenarTile a ancho completo. */
+  function fijarBannerDetalle(claveCanal) {
+    var media = el("detalle-banner");
+    if (!media) return;
+    vaciar(media);
+    var conocida = ["habana", "sierpe", "une"].indexOf(claveCanal) >= 0;
+    media.className = "detalle-banner-media " + (conocida
+      ? "tile-" + claveCanal : "tile-defecto");
+    media.appendChild(icono(ICONO_CANAL[claveCanal] || "zap", "icono"));
+    var foto = FOTO_CANAL[claveCanal];
+    if (foto) {
+      var img = document.createElement("img");
+      img.className = "detalle-banner-foto";
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = function () { img.remove(); };
+      img.src = foto;
+      media.appendChild(img);
+    }
     refrescarIconos();
   }
 
-  function pintarBarra24(circuito) {
-    var contenedor = el("detalle-barra24");
-    vaciar(contenedor);
+  function pintarKPIsDetalle(circuito) {
     var resumen = circuito.ultimas_24h;
-    var sinDatos = !(resumen && esNumero(resumen.sin_luz_min) && esNumero(resumen.con_luz_min));
-
-    if (Array.isArray(circuito.serie_24h) && circuito.serie_24h.length === 24 && !sinDatos) {
-      /* De izquierda (hace 24 h) a derecha (ahora), una hora por segmento. */
-      circuito.serie_24h.forEach(function (valor) {
-        var seg = crear("span", "segmento24h");
-        var pct = Math.max(0, Math.min(100, (esNumero(valor) ? valor : 0) / 60 * 100));
-        seg.style.background =
-          "linear-gradient(to right, #ef4444 " + pct + "%, #22c55e " + pct + "%)";
-        contenedor.appendChild(seg);
-      });
-    } else if (!sinDatos) {
-      var conSeg = crear("span", "barra24-fall-con");
-      conSeg.style.flex = String(Math.max(0, resumen.con_luz_min));
-      var sinSeg = crear("span", "barra24-fall-sin");
-      sinSeg.style.flex = String(Math.max(0, resumen.sin_luz_min));
-      contenedor.appendChild(conSeg);
-      contenedor.appendChild(sinSeg);
-    } else {
-      contenedor.appendChild(crear("span", "segmento24h"));
-    }
-    contenedor.setAttribute("aria-label", resumen24Texto(circuito));
+    var tiene = !!(resumen && esNumero(resumen.con_luz_min) &&
+      esNumero(resumen.sin_luz_min) &&
+      (resumen.con_luz_min + resumen.sin_luz_min) > 0);
+    var pctCon = tiene
+      ? Math.round(resumen.con_luz_min /
+        (resumen.con_luz_min + resumen.sin_luz_min) * 100)
+      : null;
+    el("detalle-kpi24-valor").textContent = tiene ? pctCon + " %" : "—";
+    el("detalle-kpi24-barra-relleno").style.width = tiene ? pctCon + "%" : "0%";
+    el("detalle-kpi-con-valor").textContent =
+      tiene ? minutosAhumanos(resumen.con_luz_min) : "—";
+    el("detalle-kpi-con-pct").textContent = tiene ? pctCon + " %" : "";
+    el("detalle-kpi-sin-valor").textContent =
+      tiene ? minutosAhumanos(resumen.sin_luz_min) : "—";
+    el("detalle-kpi-sin-pct").textContent =
+      tiene ? (100 - pctCon) + " %" : "";
+    el("detalle-kpi-promedio").textContent =
+      esNumero(circuito.promedio_apagon_min_24h)
+        ? minutosAhumanos(circuito.promedio_apagon_min_24h) : "—";
   }
 
-  function pintarGraficoDias(circuito) {
-    var contenedor = el("detalle-chart-dias");
-    var fallback = el("detalle-dias-fallback");
-    var dias = Array.isArray(circuito.dias_7) ? circuito.dias_7 : [];
-    if (!hayECharts() || dias.length === 0) {
+  /* Estado del circuito: la lógica de carriles del Dashboard, pero con
+   * UN solo carril (este circuito, su color y su serie_7d). */
+  function pintarEstadoCircuito(circuito) {
+    var contenedor = el("detalle-estado-chart");
+    var fallback = el("detalle-estado-fallback");
+    var serie = Array.isArray(circuito.serie_7d) ? circuito.serie_7d : [];
+    var mapa = {};
+    var tiemposTodos = [];
+    serie.forEach(function (punto) {
+      if (!punto || typeof punto.t !== "string") return;
+      mapa[punto.t] = (punto.estado === "sin_luz" ||
+        punto.estado === "con_luz") ? punto.estado : "desconocido";
+      tiemposTodos.push(punto.t);
+    });
+    if (!hayECharts() || tiemposTodos.length === 0) {
       fallback.hidden = false;
+      fallback.textContent = "Sin historial disponible: " +
+        resumen24Texto(circuito) + " · " + duracionDestacada(circuito);
       contenedor.hidden = true;
       return;
     }
-    if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
     fallback.hidden = true;
     contenedor.hidden = false;
+    if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
+    tiemposTodos.sort();
+    var tiempos = rangoDetalle === "24h" ? tiemposTodos.slice(-48)
+      : rangoDetalle === "48h" ? tiemposTodos.slice(-96)
+      : tiemposTodos;
+    var etapas = tiempos.map(function (t) {
+      var f = parseFecha(t);
+      return f ? horaLocal(f) : String(t || "");
+    });
+    var estados = tiempos.map(function (t) {
+      return mapa[t] || "desconocido";
+    });
+    var nombreCorto = nombreCortoCircuito(circuito);
+    var color = colorDeCircuito(circuito.clave);
+    var bandas = tramosApagon(estados).map(function (tramo) {
+      var fin = tramo[1] + 1 < etapas.length ? tramo[1] + 1 : tramo[1];
+      return [{
+        xAxis: etapas[tramo[0]], yAxis: -0.42
+      }, {
+        xAxis: etapas[fin], yAxis: 0.42
+      }];
+    });
+    var serieCarril = {
+      name: nombreCorto,
+      type: "line",
+      step: "end",
+      smooth: false,
+      showSymbol: false,
+      connectNulls: false,
+      data: estados.map(function (estado) {
+        if (estado === "desconocido") return null;
+        return estado === "sin_luz" ? 0.32 : -0.32;
+      }),
+      lineStyle: { color: color, width: 2, opacity: 0.45 },
+      itemStyle: { color: color }
+    };
+    if (bandas.length) {
+      serieCarril.markArea = {
+        silent: true,
+        label: { show: false },
+        itemStyle: {
+          color: colorConOpacidad(color, 0.5),
+          borderWidth: 0
+        },
+        data: bandas
+      };
+    }
+    if (!detalleEstadoChart) {
+      detalleEstadoChart = window.echarts.init(contenedor);
+    }
+    detalleEstadoChart.setOption({
+      animation: false,
+      textStyle: { color: textoTema() },
+      tooltip: {
+        trigger: "axis",
+        formatter: function (params) {
+          if (!params.length || params[0].dataIndex == null) return "";
+          var idx = params[0].dataIndex;
+          var estado = estados[idx];
+          var texto = estado === "sin_luz" ? "Sin luz"
+            : estado === "con_luz" ? "Con luz" : "Desconocido";
+          return escaparHtml(params[0].name || "") + "<br>" +
+            '<span style="display:inline-block;border-radius:50%;width:10px;height:10px;background:' +
+            color + ';"></span> ' + escaparHtml(nombreCorto) + ": " + texto;
+        }
+      },
+      grid: { left: 8, right: 12, top: 16, bottom: 4, containLabel: true },
+      xAxis: {
+        type: "category",
+        data: etapas,
+        boundaryGap: false,
+        axisLine: { show: false },
+        axisLabel: { color: textoTema(), hideOverlap: true }
+      },
+      yAxis: {
+        type: "value",
+        min: -1,
+        max: 1,
+        interval: 1,
+        axisLabel: {
+          color: textoTema(),
+          formatter: function (valor) {
+            return Math.round(valor) === 0 ? nombreCorto : "";
+          }
+        },
+        splitLine: { show: false }
+      },
+      series: [serieCarril]
+    }, true);
+    try { detalleEstadoChart.resize(); } catch (e) { /* noop */ }
+  }
+
+  function pintarDonutResumen(circuito) {
+    var contenedor = el("detalle-donut-chart");
+    var fallback = el("detalle-donut-fallback");
+    var leyenda = el("detalle-leyenda-donut");
+    var centro = el("detalle-donut-pct");
+    vaciar(leyenda);
+    var resumen = circuito.ultimas_24h;
+    var tiene = !!(resumen && esNumero(resumen.con_luz_min) &&
+      esNumero(resumen.sin_luz_min) &&
+      (resumen.con_luz_min + resumen.sin_luz_min) > 0);
+    if (!tiene || !hayECharts()) {
+      fallback.hidden = false;
+      fallback.textContent = resumen24Texto(circuito);
+      contenedor.hidden = true;
+      centro.textContent = "—";
+      return;
+    }
+    fallback.hidden = true;
+    contenedor.hidden = false;
+    if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
+    var conMin = resumen.con_luz_min;
+    var sinMin = resumen.sin_luz_min;
+    var pctCon = Math.round(conMin / (conMin + sinMin) * 100);
+    centro.textContent = pctCon + " %";
+    [["Con luz", conMin, "#22c55e"], ["Sin luz", sinMin, "#ef4444"]]
+      .forEach(function (item) {
+        var parte = crear("span", null);
+        var punto = crear("span", "detalle-leyenda-punto");
+        punto.style.background = item[2];
+        parte.appendChild(punto);
+        parte.appendChild(document.createTextNode(
+          item[0] + " · " + minutosAhumanos(item[1])));
+        leyenda.appendChild(parte);
+      });
+    if (!detalleDonutChart) {
+      detalleDonutChart = window.echarts.init(contenedor);
+    }
+    detalleDonutChart.setOption({
+      animation: false,
+      textStyle: { color: textoTema() },
+      tooltip: {
+        trigger: "item",
+        formatter: function (params) {
+          return escaparHtml(String(params.name || "")) + ": " +
+            minutosAhumanos(esNumero(params.value) ? params.value : 0);
+        }
+      },
+      series: [{
+        name: "Últimas 24 h",
+        type: "pie",
+        radius: ["62%", "82%"],
+        center: ["50%", "50%"],
+        avoidLabelOverlap: true,
+        label: { show: false },
+        emphasis: { scale: false },
+        data: [
+          { name: "Con luz", value: conMin, itemStyle: { color: "#22c55e" } },
+          { name: "Sin luz", value: sinMin, itemStyle: { color: "#ef4444" } }
+        ]
+      }]
+    }, true);
+    try { detalleDonutChart.resize(); } catch (e) { /* noop */ }
+  }
+
+  /* % con servicio por bucket de dias_7. Color semántico por % (verde
+   * ≥80, ámbar ≥50, rojo <50): el % con servicio se lee igual en
+   * cualquier circuito y el color del circuito ya va en «Estado». */
+  function pintarServicio7(circuito) {
+    var contenedor = el("detalle-chart-servicio7");
+    var fallback = el("detalle-servicio7-fallback");
+    var dias = Array.isArray(circuito.dias_7) ? circuito.dias_7 : [];
+    var puntos = dias.map(function (d) {
+      if (!d || !esNumero(d.con_luz_min) || !esNumero(d.sin_luz_min)) {
+        return null;
+      }
+      var suma = d.con_luz_min + d.sin_luz_min;
+      return suma > 0 ? Math.round(d.con_luz_min / suma * 100) : null;
+    });
+    var hayDatos = puntos.some(function (v) { return v !== null; });
+    if (!hayECharts() || dias.length === 0 || !hayDatos) {
+      fallback.hidden = false;
+      fallback.textContent = dias.length
+        ? "Sin datos de servicio en los últimos 7 días."
+        : "Sin datos de los últimos 7 días.";
+      contenedor.hidden = true;
+      return;
+    }
+    fallback.hidden = true;
+    contenedor.hidden = false;
+    if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
     if (!diasChart) diasChart = window.echarts.init(contenedor);
     diasChart.setOption({
       animation: false,
@@ -879,9 +1087,13 @@
           if (!params.length) return "";
           var dato = dias[params[0].dataIndex];
           var f = dato ? parseFecha(dato.inicio) : null;
-          return (f ? diaLocal(f) : "") + "\nSin luz: " +
-            minutosAhumanos(params[0].value) + "\nCon luz: " +
-            minutosAhumanos(dato && esNumero(dato.con_luz_min) ? dato.con_luz_min : 0);
+          var pct = esNumero(params[0].value)
+            ? params[0].value + " % con servicio" : "Sin datos";
+          return (f ? diaLocal(f) : "") + "\n" + pct +
+            "\nCon luz: " + minutosAhumanos(
+              dato && esNumero(dato.con_luz_min) ? dato.con_luz_min : 0) +
+            "\nSin luz: " + minutosAhumanos(
+              dato && esNumero(dato.sin_luz_min) ? dato.sin_luz_min : 0);
         }
       },
       grid: { left: 8, right: 12, top: 16, bottom: 4, containLabel: true },
@@ -895,21 +1107,89 @@
       },
       yAxis: {
         type: "value",
-        max: 1440,
+        min: 0,
+        max: 100,
         axisLabel: {
           color: textoTema(),
-          formatter: function (v) { return minutosAhumanos(v); }
+          formatter: function (v) { return v + " %"; }
         },
         splitLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } }
       },
       series: [{
-        name: "Minutos sin luz",
+        name: "% con servicio",
         type: "bar",
-        data: dias.map(function (d) { return esNumero(d.sin_luz_min) ? d.sin_luz_min : 0; }),
-        itemStyle: { color: "#ef4444", borderRadius: [4, 4, 0, 0] }
+        data: puntos,
+        barMaxWidth: 44,
+        itemStyle: {
+          borderRadius: [4, 4, 0, 0],
+          color: function (params) {
+            var v = params.value;
+            if (!esNumero(v)) return "rgba(148,163,184,0.4)";
+            if (v >= 80) return "#22c55e";
+            if (v >= 50) return "#f59e0b";
+            return "#ef4444";
+          }
+        }
       }]
     }, true);
     try { diasChart.resize(); } catch (e) { /* noop */ }
+  }
+
+  function pintarCalendario(circuito) {
+    var contenedor = el("detalle-calendario");
+    var fallback = el("detalle-cal-fallback");
+    var leyenda = el("detalle-cal-leyenda");
+    vaciar(contenedor);
+    var cal = circuito.calendario_28d;
+    var valido = Array.isArray(cal) && cal.length === 7 &&
+      cal.every(function (fila) {
+        return Array.isArray(fila) && fila.length === 6 &&
+          fila.every(function (v) { return v === null || esNumero(v); });
+      });
+    if (!valido) {
+      fallback.hidden = false;
+      fallback.textContent = "Sin datos de calendario de apagones.";
+      leyenda.hidden = true;
+      contenedor.hidden = true;
+      return;
+    }
+    fallback.hidden = true;
+    leyenda.hidden = false;
+    contenedor.hidden = false;
+    var diasSemana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    var bloques = ["00–04", "04–08", "08–12", "12–16", "16–20", "20–24"];
+    var tabla = crear("div", "cal-tabla");
+    tabla.appendChild(crear("span", "cal-encabezado", ""));
+    bloques.forEach(function (bloque) {
+      tabla.appendChild(crear("span", "cal-encabezado", bloque));
+    });
+    diasSemana.forEach(function (dia, f) {
+      tabla.appendChild(crear("span", "cal-fila-etiqueta", dia));
+      bloques.forEach(function (bloque, b) {
+        var valor = cal[f][b];
+        var clase;
+        var texto;
+        var descripcion;
+        if (valor === null) {
+          clase = "cal-sin-datos";
+          texto = "—";
+          descripcion = "sin datos";
+        } else {
+          clase = valor === 0 ? "cal-0"
+            : valor < 50 ? "cal-bajo"
+            : valor < 100 ? "cal-alto" : "cal-100";
+          texto = valor + "%";
+          descripcion = valor + " % sin luz";
+        }
+        var celda = crear("div", "cal-celda " + clase, texto);
+        var etiqueta = dia + " " + bloque + ": " + descripcion;
+        celda.setAttribute("title", etiqueta);
+        celda.setAttribute("aria-label", etiqueta);
+        celda.setAttribute("role", "img");
+        tabla.appendChild(celda);
+      });
+    });
+    contenedor.appendChild(tabla);
   }
 
   function pintarEventos(circuito) {
@@ -926,6 +1206,9 @@
       var textoTipo = evento.tipo === "CORTE" ? "Corte"
         : evento.tipo === "RESTABLECIMIENTO" ? "Restablecimiento"
         : String(evento.tipo || "");
+      li.appendChild(crear("span", "evento-punto " + (
+        evento.tipo === "CORTE" ? "corte"
+        : evento.tipo === "RESTABLECIMIENTO" ? "restablecimiento" : "")));
       li.appendChild(crear("span", "tipo-corte", textoTipo));
       var momento = parseFecha(evento.momento);
       li.appendChild(crear("span", null,
@@ -933,7 +1216,9 @@
       if (esNumero(evento.duracion_min)) {
         li.appendChild(crear("span", null, "duró " + minutosAhumanos(evento.duracion_min)));
       }
-      if (evento.origen && evento.origen !== "canal") {
+      if (evento.origen === "canal_estimado") {
+        li.appendChild(crear("span", "origen", "(estimado)"));
+      } else if (evento.origen && evento.origen !== "canal") {
         li.appendChild(crear("span", "origen", "(" + evento.origen + ")"));
       }
       if (evento.circuito && evento.circuito !== circuito.clave) {
@@ -951,7 +1236,7 @@
 
     el("detalle-nombre").textContent = circuito.nombre || circuito.clave;
     el("detalle-canal").textContent = encontrado.canal.nombre || encontrado.canal.clave;
-    fijarTileDetalle(encontrado.canal.clave);
+    fijarBannerDetalle(encontrado.canal.clave);
 
     var cajaPildora = el("detalle-pildora");
     vaciar(cajaPildora);
@@ -962,15 +1247,31 @@
       ? duracionDestacada(circuito) + " · " + haceTexto(desde)
       : "Sin eventos registrados.";
 
-    el("detalle-24h-texto").textContent = resumen24Texto(circuito);
-    el("detalle-cortes24").textContent =
-      esNumero(circuito.cortes_24h) ? String(circuito.cortes_24h) : "—";
-    pintarBarra24(circuito);
+    var generadoTxt = "Sin datos de actualización.";
+    if (datos && datos.generado_en) {
+      var generado = parseFecha(datos.generado_en);
+      generadoTxt = generado
+        ? "Actualizado " + fechaLocal(generado) + " · " + haceTexto(generado)
+        : "Actualizado: " + datos.generado_en;
+    }
+    el("detalle-actualizado").textContent = generadoTxt;
+
+    el("detalle-cortes24-texto").textContent =
+      esNumero(circuito.cortes_24h)
+        ? "Cortes en 24 h: " + String(circuito.cortes_24h) : "";
+    pintarKPIsDetalle(circuito);
     pintarEventos(circuito);
+    pintarCalendario(circuito);
     if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(function () { pintarGraficoDias(circuito); });
+      requestAnimationFrame(function () {
+        pintarEstadoCircuito(circuito);
+        pintarDonutResumen(circuito);
+        pintarServicio7(circuito);
+      });
     } else {
-      pintarGraficoDias(circuito);
+      pintarEstadoCircuito(circuito);
+      pintarDonutResumen(circuito);
+      pintarServicio7(circuito);
     }
   }
 
@@ -1130,11 +1431,23 @@
         pintarHistorial();
       });
     });
+    document.querySelectorAll("[data-rango-detalle]").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        rangoDetalle = boton.getAttribute("data-rango-detalle");
+        document.querySelectorAll("[data-rango-detalle]").forEach(function (otro) {
+          otro.setAttribute("aria-pressed",
+            otro === boton ? "true" : "false");
+        });
+        var encontrado = buscarCircuito(circuitoActual);
+        if (encontrado) pintarEstadoCircuito(encontrado.circuito);
+      });
+    });
     var resizeTimer = null;
     window.addEventListener("resize", function () {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        [historialChart, diasChart].forEach(function (chart) {
+        [historialChart, diasChart, detalleEstadoChart, detalleDonutChart]
+          .forEach(function (chart) {
           if (chart) { try { chart.resize(); } catch (e) { /* noop */ } }
         });
         Object.keys(sparkCharts).forEach(function (clave) {

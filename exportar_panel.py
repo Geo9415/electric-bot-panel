@@ -32,6 +32,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+# Hora local de Cuba: UTC−4 fijo (misma convención que el bot).
+_TZ_CUBA = timezone(timedelta(hours=-4))
+
 # Valores por defecto si no hay config/<canal>.json utilizable.
 CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("habana", "Habana", [("A800", "Circuito A800")]),
@@ -241,6 +244,84 @@ def _dias_7(
     return dias
 
 
+def _promedio_apagon_min(
+    tramos: list[tuple[datetime, datetime | None]],
+    inicio_ventana: datetime,
+    ahora: datetime,
+) -> int | None:
+    """Media (entera) de la duración de los intervalos cerrados que
+    terminan dentro de [inicio_ventana, ahora]; None si no hay ninguno.
+
+    La duración es la del intervalo completo (hasta − desde), aunque el
+    intervalo haya empezado antes de la ventana.
+    """
+    duraciones = [
+        (hasta - desde).total_seconds() / 60
+        for desde, hasta in tramos
+        if hasta is not None and inicio_ventana <= hasta <= ahora
+    ]
+    if not duraciones:
+        return None
+    return int(round(sum(duraciones) / len(duraciones)))
+
+
+def _calendario_28d(
+    tramos: list[tuple[datetime, datetime | None]],
+    primer_evento: datetime | None,
+    ahora: datetime,
+) -> list[list[int | None]]:
+    """Calendario 7×6 (% sin luz) de las últimas 4 semanas (28 días).
+
+    Filas Lun..Dom y columnas bloques 00–04…20–24, todo en hora Cuba
+    (UTC−4 fijo). Ventana deslizante [ahora−28 d, ahora]. Cada celda
+    agrega las 4 ocurrencias de ese día/bloque dentro de la ventana:
+    denominador = tiempo observado de la celda (desde el primer evento
+    del circuito; el tiempo anterior no cuenta ni como con ni sin luz,
+    y ningún tramo posterior a ``ahora`` cuenta), numerador = solape
+    con los intervalos de corte. Sin primer evento o con denominador 0
+    en la celda → None. Redondeo a entero, acotado a 0–100.
+    """
+    matriz: list[list[int | None]] = [[None] * 6 for _ in range(7)]
+    if primer_evento is None:
+        return matriz
+    inicio_ventana = ahora - timedelta(days=28)
+    obs_inicio = max(inicio_ventana, primer_evento)
+    if obs_inicio >= ahora:
+        return matriz
+    numeradores = [[0.0] * 6 for _ in range(7)]
+    denominadores = [[0.0] * 6 for _ in range(7)]
+    fecha_cuba = inicio_ventana.astimezone(_TZ_CUBA).date()
+    ultima_fecha = ahora.astimezone(_TZ_CUBA).date()
+    while fecha_cuba <= ultima_fecha:
+        fila = fecha_cuba.weekday()  # Lun=0 … Dom=6, en fecha Cuba
+        for bloque in range(6):
+            ini_celda = datetime(
+                fecha_cuba.year, fecha_cuba.month, fecha_cuba.day,
+                bloque * 4, tzinfo=_TZ_CUBA,
+            )
+            fin_celda = ini_celda + timedelta(hours=4)
+            ini_obs = max(ini_celda, obs_inicio)
+            fin_obs = min(fin_celda, ahora)
+            if fin_obs <= ini_obs:
+                continue
+            denominadores[fila][bloque] += (fin_obs - ini_obs).total_seconds()
+            for desde, hasta in tramos:
+                comienzo = max(desde, ini_obs)
+                final = min(hasta if hasta is not None else fin_obs, fin_obs)
+                if final > comienzo:
+                    numeradores[fila][bloque] += (
+                        final - comienzo
+                    ).total_seconds()
+        fecha_cuba += timedelta(days=1)
+    for f in range(7):
+        for b in range(6):
+            den = denominadores[f][b]
+            if den > 0:
+                pct = int(round(100.0 * numeradores[f][b] / den))
+                matriz[f][b] = max(0, min(100, pct))
+    return matriz
+
+
 def _tiempos_7d(ahora: datetime) -> list[datetime]:
     """336 instantes cada 30 min en 7 días; el último es ``ahora``.
 
@@ -427,6 +508,9 @@ def _circuito_vacio(clave: str, nombre: str, ahora: datetime) -> dict:
         "serie_24h": [0] * 24,
         "dias_7": _dias_7([], ahora),
         "serie_7d": _serie_7d_circuito([], ahora),
+        "promedio_apagon_min_24h": None,
+        "promedio_apagon_min_7d": None,
+        "calendario_28d": [[None] * 6 for _ in range(7)],
     }
 
 
@@ -476,6 +560,15 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
     )
     resultado["serie_24h"] = _serie_24h(tramos, ahora)
     resultado["dias_7"] = _dias_7(tramos, ahora)
+    resultado["promedio_apagon_min_24h"] = _promedio_apagon_min(
+        tramos, inicio_24h, ahora
+    )
+    resultado["promedio_apagon_min_7d"] = _promedio_apagon_min(
+        tramos, ahora - timedelta(days=7), ahora
+    )
+    resultado["calendario_28d"] = _calendario_28d(
+        tramos, eventos[0][0] if eventos else None, ahora
+    )
     resultado["ultimos_eventos"] = [
         {
             "tipo": fila["tipo"],
@@ -551,6 +644,18 @@ def _circuito_fusionado(
     )
     resultado["serie_24h"] = _serie_24h(tramos, ahora)
     resultado["dias_7"] = _dias_7(tramos, ahora)
+    resultado["promedio_apagon_min_24h"] = _promedio_apagon_min(
+        tramos, inicio_24h, ahora
+    )
+    resultado["promedio_apagon_min_7d"] = _promedio_apagon_min(
+        tramos, ahora - timedelta(days=7), ahora
+    )
+    primer_evento = min(
+        (flujo[0][0] for flujo in flujos if flujo), default=None
+    )
+    resultado["calendario_28d"] = _calendario_28d(
+        tramos, primer_evento, ahora
+    )
     resultado["serie_7d"] = _serie_7d_circuito(sinteticos, ahora)
     mezclados.sort(key=lambda item: (item[0], item[1]), reverse=True)
     resultado["ultimos_eventos"] = [evento for _m, _s, evento in mezclados[:10]]

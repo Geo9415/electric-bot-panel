@@ -95,6 +95,16 @@ de Electric_bot.
   señal está en corte sin restablecer. `ultimos_eventos` mezcla las
   señales (tope 10) y cada evento lleva `"circuito"` con su clave de
   origen; la serie global cuenta el fusionado como 1 circuito.
+- Campos v3 (aditivos y retrocompatibles: los anteriores quedan
+  intactos y el frontend degrada si faltan): por circuito,
+  `promedio_apagon_min_24h` y `promedio_apagon_min_7d` (media entera
+  de la duración de los intervalos **cerrados** que terminan dentro de
+  las últimas 24 h / 7 d; `null` si no hay ninguno) y `calendario_28d`
+  (matriz 7×6 Lun..Dom × bloques 00–04…20–24 en hora Cuba UTC−4 con
+  % de tiempo sin luz de las últimas 4 semanas, 0–100 entero o `null`;
+  el denominador es el tiempo observado de la celda: el anterior al
+  primer evento del circuito no cuenta; sin observación en la celda,
+  `null`).
 - Campos añadidos (retrocompatibles: los v1/v2 anteriores quedan
   intactos): por circuito, `serie_7d` (336 puntos `{t, estado}` cada
   30 min en la misma ventana que la global; estado
@@ -135,6 +145,11 @@ de Electric_bot.
        ],
        "serie_7d": [
          {"t": "<ISO8601 UTC>", "estado": "con_luz"}
+       ],
+       "promedio_apagon_min_24h": 345,
+       "promedio_apagon_min_7d": 412,
+       "calendario_28d": [
+         [12, 0, "… (7 filas Lun..Dom × 6 bloques; entero 0–100 o null)"]
        ]}
     ]}
   ],

@@ -134,39 +134,109 @@
         </section>
       </main>
 
-      <!-- Vista detalle de circuito -->
+      <!-- Vista detalle de circuito v3 -->
       <main id="vista-detalle" hidden>
-        <button id="btn-volver" type="button" class="oc-button" data-variant="outline">← Volver</button>
+        <button id="btn-volver" type="button" class="oc-button" data-variant="outline">← Volver al Dashboard</button>
 
         <article class="detalle-cabecera tarjeta">
-          <div id="detalle-tile" class="tile-canal tile-habana">
-            <i data-lucide="building-2" class="icono icono-tile" aria-hidden="true"></i>
-          </div>
+          <div id="detalle-banner" class="detalle-banner-media tile-habana" aria-hidden="true"></div>
           <div class="detalle-cabecera-texto">
             <h2 id="detalle-nombre" class="text-xl font-bold">Circuito</h2>
             <p id="detalle-canal" class="oc-muted"></p>
             <p id="detalle-pildora"></p>
             <p id="detalle-desde" class="detalle-desde"></p>
+            <p id="detalle-actualizado" class="oc-muted detalle-actualizado"></p>
           </div>
         </article>
 
-        <section class="bloque" aria-labelledby="detalle-24h-titulo">
-          <h3 id="detalle-24h-titulo" class="bloque-titulo">Últimas 24 horas</h3>
-          <div id="detalle-barra24" class="barra24" role="img" aria-label="Barra segmentada de las últimas 24 horas"></div>
-          <p id="detalle-24h-texto" class="oc-muted"></p>
-          <p class="detalle-stats">
-            <span>Cortes en 24 h: <strong id="detalle-cortes24">—</strong></span>
-          </p>
+        <section class="kpi-grid" aria-label="Indicadores de las últimas 24 horas">
+          <article class="kpi-card detalle-kpi24-card">
+            <div class="kpi-card-fila">
+              <span class="icono-kpi icono-kpi-azul"><i data-lucide="zap" class="icono" aria-hidden="true"></i></span>
+              <div>
+                <p id="detalle-kpi24-valor" class="kpi-valor">—</p>
+                <p class="kpi-etiqueta">Últimas 24 h · con servicio</p>
+              </div>
+            </div>
+            <div class="detalle-kpi24-barra" role="img" aria-label="Porcentaje con servicio en las últimas 24 horas">
+              <div id="detalle-kpi24-barra-relleno" class="detalle-kpi24-relleno"></div>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-verde"><i data-lucide="check" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p class="kpi-valor"><span id="detalle-kpi-con-valor">—</span> <span id="detalle-kpi-con-pct" class="kpi-pct"></span></p>
+              <p class="kpi-etiqueta">Con servicio (24 h)</p>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-rojo"><i data-lucide="alert-triangle" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p class="kpi-valor"><span id="detalle-kpi-sin-valor">—</span> <span id="detalle-kpi-sin-pct" class="kpi-pct"></span></p>
+              <p class="kpi-etiqueta">Con apagón (24 h)</p>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="icono-kpi icono-kpi-gris"><i data-lucide="clock" class="icono" aria-hidden="true"></i></span>
+            <div>
+              <p id="detalle-kpi-promedio" class="kpi-valor">—</p>
+              <p class="kpi-etiqueta">Duración promedio de los apagones (24 h)</p>
+            </div>
+          </article>
         </section>
 
-        <section class="bloque" aria-labelledby="detalle-dias-titulo">
-          <h3 id="detalle-dias-titulo" class="bloque-titulo">Minutos sin luz por día (7 días)</h3>
-          <div id="detalle-chart-dias" class="dias-chart" aria-label="Gráfico de minutos sin luz por día"></div>
-          <p id="detalle-dias-fallback" class="oc-muted" hidden>Sin gráfico disponible ahora.</p>
-        </section>
+        <div class="detalle-grid">
+          <section class="bloque detalle-estado" aria-labelledby="detalle-estado-titulo">
+            <div class="bloque-cabecera">
+              <h3 id="detalle-estado-titulo" class="bloque-titulo">Estado del circuito</h3>
+              <div class="oc-segmented" role="group" aria-label="Rango del historial del circuito">
+                <button type="button" data-rango-detalle="24h" aria-pressed="false">24h</button>
+                <button type="button" data-rango-detalle="48h" aria-pressed="false">48h</button>
+                <button type="button" data-rango-detalle="7d" aria-pressed="true">7d</button>
+              </div>
+            </div>
+            <div id="detalle-estado-chart" class="detalle-estado-chart" role="img" aria-label="Estado del circuito en el tiempo"></div>
+            <p id="detalle-estado-fallback" class="oc-muted" hidden></p>
+          </section>
+
+          <section class="bloque detalle-resumen" aria-labelledby="detalle-resumen-titulo">
+            <h3 id="detalle-resumen-titulo" class="bloque-titulo">Resumen · últimas 24 h</h3>
+            <div class="detalle-donut-wrap">
+              <div id="detalle-donut-chart" class="detalle-donut-chart" role="img" aria-label="Resumen de las últimas 24 horas"></div>
+              <div class="detalle-donut-centro" aria-hidden="true">
+                <span id="detalle-donut-pct">—</span>
+                <span class="detalle-donut-centro-txt">con servicio</span>
+              </div>
+            </div>
+            <p id="detalle-donut-fallback" class="oc-muted" hidden></p>
+            <div id="detalle-leyenda-donut" class="detalle-leyenda"></div>
+            <p id="detalle-cortes24-texto" class="oc-muted detalle-cortes"></p>
+          </section>
+        </div>
+
+        <div class="detalle-grid detalle-grid-2">
+          <section class="bloque" aria-labelledby="detalle-servicio7-titulo">
+            <h3 id="detalle-servicio7-titulo" class="bloque-titulo">Horas con servicio · últimos 7 días</h3>
+            <div id="detalle-chart-servicio7" class="dias-chart" role="img" aria-label="Porcentaje con servicio por día en los últimos 7 días"></div>
+            <p id="detalle-servicio7-fallback" class="oc-muted" hidden></p>
+          </section>
+
+          <section class="bloque" aria-labelledby="detalle-calendario-titulo">
+            <h3 id="detalle-calendario-titulo" class="bloque-titulo">Calendario de apagones · 4 semanas</h3>
+            <p class="oc-muted detalle-cal-nota">% de tiempo sin luz por franja (hora Cuba)</p>
+            <div id="detalle-calendario"></div>
+            <p id="detalle-cal-fallback" class="oc-muted" hidden></p>
+            <p id="detalle-cal-leyenda" class="detalle-cal-leyenda">
+              <span><span class="cal-muestra cal-muestra-sin"></span>Sin datos</span>
+              <span><span class="cal-muestra cal-muestra-0"></span>0 %</span>
+              <span><span class="cal-muestra cal-muestra-bajo"></span>Intermedio</span>
+              <span><span class="cal-muestra cal-muestra-100"></span>100 %</span>
+            </p>
+          </section>
+        </div>
 
         <section class="bloque" aria-labelledby="detalle-eventos-titulo">
-          <h3 id="detalle-eventos-titulo" class="bloque-titulo">Últimos eventos</h3>
+          <h3 id="detalle-eventos-titulo" class="bloque-titulo">Eventos recientes</h3>
           <div id="detalle-eventos"></div>
         </section>
       </main>
