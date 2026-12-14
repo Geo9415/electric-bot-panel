@@ -80,7 +80,8 @@ de Electric_bot.
   de circuitos). El gráfico principal dibuja un carril por circuito
   **visible** con su color estable (`CIRCUIT_COLORS` en `app.js`:
   A800 azul, C50 violeta —el fusionado Sierpe usa la clave principal y
-  se rotula «La Sierpe»—, MV ámbar, paleta de reserva cíclica por hash
+  su rótulo visible es «La Sierpe-Sancti Spíritus» vía
+  `nombre_visible`—, MV ámbar, paleta de reserva cíclica por hash
   de la clave para claves futuras), función escalón (`step: "end"`):
   línea tenue cerca de la base de su carril con luz, banda intensa de
   color a todo el ancho del carril durante el apagón y
@@ -105,6 +106,19 @@ de Electric_bot.
   el denominador es el tiempo observado de la celda: el anterior al
   primer evento del circuito no cuenta; sin observación en la celda,
   `null`).
+- `nombre_visible` (retrocompatible: se añade por circuito sin tocar
+  ningún campo anterior): nombre visible uniforme que el panel muestra
+  como título en tarjetas, navegación lateral e inferior, pines del
+  mapa, carriles y leyenda de los gráficos y cabecera del detalle.
+  Mapa exacto por clave de circuito: `A800` →
+  «A800-La Habana», `C50` → «La Sierpe-Sancti Spíritus» (la fusionada
+  de Sierpe usa la clave principal C50) y `MV` →
+  «Montes Verdes-Granma». Toda clave futura fuera del mapa conserva tal
+  cual su nombre de config (el campo `nombre`). El frontend usa
+  `nombre_visible` y degrada a `nombre` si un JSON anterior no lo trae;
+  la `clave` sigue siendo interna (ids, colores, suscripciones) y nunca
+  se muestra sola como título. En los pines, la línea de provincia solo
+  aparece si el nombre visible no la duplica ya.
 - Campos añadidos (retrocompatibles: los v1/v2 anteriores quedan
   intactos): por circuito, `serie_7d` (336 puntos `{t, estado}` cada
   30 min en la misma ventana que la global; estado
@@ -130,6 +144,7 @@ de Electric_bot.
   "canales": [
     {"clave": "habana", "nombre": "La Habana", "circuitos": [
       {"clave": "A800", "nombre": "Circuito A800",
+       "nombre_visible": "A800-La Habana",
        "estado": "sin_luz",
        "desde": "<ISO8601 UTC>",
        "duracion_min": 123,

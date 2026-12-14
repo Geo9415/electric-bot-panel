@@ -88,13 +88,6 @@
     }
   }
 
-  var ETIQUETA_NAV = {
-    A800: "A800 · La Habana",
-    C50: "C50 · La Sierpe",
-    L1675: "L1675",
-    MV: "MV · Montes Verdes"
-  };
-
   /* Color estable por circuito (gráfico de carriles y sparklines).
    * El fusionado «La Sierpe» usa la clave principal C50: violeta. */
   var CIRCUIT_COLORS = {
@@ -119,15 +112,27 @@
     return COLORES_RESERVA_CIRCUITO[suma % COLORES_RESERVA_CIRCUITO.length];
   }
 
-  /* Nombre corto del carril/leyenda: el fusionado de La Sierpe trae
-   * clave C50 pero nombre «La Sierpe» (nombre_unificado del JSON);
-   * ese es su rótulo corto. El resto usa su clave (A800, MV, …). */
-  function nombreCortoCircuito(circuito) {
-    var clave = String((circuito && circuito.clave) || "");
-    if (clave === "C50" && circuito && circuito.nombre === "La Sierpe") {
-      return "La Sierpe";
+  /* Nombre visible uniforme: viene del JSON («nombre_visible», calculado
+   * en exportar_panel.py por clave de circuito; la fusionada usa la de
+   * C50). Con un JSON anterior sin ese campo se degrada al nombre de la
+   * config («nombre»). Nunca se usa la clave sola como título visible:
+   * la clave queda solo para ids, colores y búsquedas internas. */
+  function nombreVisibleCircuito(circuito) {
+    if (!circuito) return "";
+    if (typeof circuito.nombre_visible === "string" &&
+        circuito.nombre_visible) {
+      return circuito.nombre_visible;
     }
-    return clave;
+    if (typeof circuito.nombre === "string" && circuito.nombre) {
+      return circuito.nombre;
+    }
+    return "";
+  }
+
+  /* Rótulo de carril/leyenda y de los gráficos de detalle: el mismo
+   * nombre visible, para que ningún texto principal muestre la clave. */
+  function nombreCortoCircuito(circuito) {
+    return nombreVisibleCircuito(circuito);
   }
 
   /* Solo para el tooltip de ECharts (que inserta HTML): el rótulo y
@@ -152,10 +157,12 @@
    * imagen equivale a este bbox geográfico de la isla (misma proyección
    * equirectangular para los pines). */
   var BBOX_CUBA = { minLon: -84.95, maxLon: -74.13, minLat: 19.95, maxLat: 23.3 };
+  /* Solo posición (y provincia de reserva): la etiqueta principal del
+   * pin es el nombre_visible del circuito en los datos, sin mapa estático. */
   var PINES = {
-    A800: { lat: 23.11, lon: -82.37, etiqueta: "A800", provincia: "La Habana" },
-    C50: { lat: 21.93, lon: -79.44, etiqueta: "C50", provincia: "Sancti Spíritus / La Sierpe" },
-    MV: { lat: 20.38, lon: -76.64, etiqueta: "MV", provincia: "Granma" }
+    A800: { lat: 23.11, lon: -82.37, provincia: "La Habana" },
+    C50: { lat: 21.93, lon: -79.44, provincia: "Sancti Spíritus / La Sierpe" },
+    MV: { lat: 20.38, lon: -76.64, provincia: "Granma" }
     /* L1675: sin pin, comparte zona con C50 */
   };
 
@@ -430,17 +437,14 @@
     return boton;
   }
 
-  function botonNavCircuito(item, etiquetaCorta) {
+  function botonNavCircuito(item) {
     var circuito = item.circuito;
     var boton = document.createElement("button");
     boton.type = "button";
     var activo = vistaActual === "detalle" && circuitoActual === circuito.clave;
     boton.className = "nav-btn" + (activo ? " activo" : "");
     boton.appendChild(icono("zap", "icono"));
-    var etiqueta = etiquetaCorta
-      ? circuito.clave
-      : (ETIQUETA_NAV[circuito.clave] || circuito.nombre || circuito.clave);
-    boton.appendChild(crear("span", null, etiqueta));
+    boton.appendChild(crear("span", null, nombreVisibleCircuito(circuito)));
     var claseEstado = ESTADOS[circuito.estado] ? circuito.estado : "desconocido";
     boton.appendChild(crear("span", "nav-punto " + claseEstado));
     boton.addEventListener("click", function () { mostrarDetalle(circuito.clave); });
@@ -456,8 +460,8 @@
     sidebar.appendChild(botonNavDashboard());
     inferior.appendChild(botonNavDashboard());
     listaCircuitos().forEach(function (item) {
-      sidebar.appendChild(botonNavCircuito(item, false));
-      inferior.appendChild(botonNavCircuito(item, true));
+      sidebar.appendChild(botonNavCircuito(item));
+      inferior.appendChild(botonNavCircuito(item));
     });
     refrescarIconos();
   }
@@ -695,12 +699,23 @@
         (pos.x > 70 ? " pin--derecha" : pos.x < 30 ? " pin--izquierda" : "");
       boton.style.left = pos.x + "%";
       boton.style.top = pos.y + "%";
-      boton.setAttribute("aria-label",
-        circuito.nombre || def.etiqueta + " — " + def.provincia);
+      var nombrePin = nombreVisibleCircuito(circuito);
+      boton.setAttribute("aria-label", nombrePin || def.provincia);
 
+      /* Etiqueta principal: el nombre visible. La línea de provincia
+       * solo va si no duplica: los nombres del mapa ya traen la
+       * provincia (…-La Habana, …-Sancti Spíritus, …-Granma), así que
+       * con nombre_visible esa segunda línea se omite; sin él (JSON
+       * viejo, nombre de config sin provincia) la provincia se conserva. */
       var etiqueta = crear("span", "pin-label");
-      etiqueta.appendChild(crear("strong", null, def.etiqueta));
-      etiqueta.appendChild(document.createTextNode(def.provincia));
+      etiqueta.appendChild(crear("strong", null, nombrePin));
+      var duplicaProvincia = !!nombrePin && !!(
+        (def.provincia && nombrePin.indexOf(def.provincia) >= 0) ||
+        (encontrado.canal && encontrado.canal.nombre &&
+          nombrePin.indexOf(encontrado.canal.nombre) >= 0));
+      if (def.provincia && !duplicaProvincia) {
+        etiqueta.appendChild(document.createTextNode(def.provincia));
+      }
       boton.appendChild(etiqueta);
       boton.appendChild(crear("span", "pin-dot"));
       boton.addEventListener("click", function () { mostrarDetalle(clave); });
@@ -776,7 +791,7 @@
     cabecera.appendChild(tile);
 
     var textoCab = crear("div", "tarjeta-cabecera-texto");
-    textoCab.appendChild(crear("h3", null, circuito.nombre || circuito.clave));
+    textoCab.appendChild(crear("h3", null, nombreVisibleCircuito(circuito)));
     textoCab.appendChild(parrafo(canal.nombre || canal.clave, "canal-nombre oc-muted"));
     cabecera.appendChild(textoCab);
     cabecera.appendChild(pildora(circuito));
@@ -1234,7 +1249,7 @@
     if (!encontrado) return;
     var circuito = encontrado.circuito;
 
-    el("detalle-nombre").textContent = circuito.nombre || circuito.clave;
+    el("detalle-nombre").textContent = nombreVisibleCircuito(circuito);
     el("detalle-canal").textContent = encontrado.canal.nombre || encontrado.canal.clave;
     fijarBannerDetalle(encontrado.canal.clave);
 

@@ -42,6 +42,22 @@ CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("une", "Une", [("MV", "Circuito MV")]),
 ]
 
+# Nombre visible uniforme por clave de circuito (decisión del dueño):
+# es el texto que el panel muestra como título en tarjetas, navegación,
+# mapa, carriles/leyenda y detalle. La fusionada de Sierpe usa la clave
+# principal (C50). Toda clave fuera de este mapa conserva tal cual el
+# nombre que trae su config (campo ``nombre``).
+NOMBRES_VISIBLE: dict[str, str] = {
+    "A800": "A800-La Habana",
+    "C50": "La Sierpe-Sancti Spíritus",
+    "MV": "Montes Verdes-Granma",
+}
+
+
+def _nombre_visible(clave: str, nombre: str) -> str:
+    """Nombre visible del panel para un circuito: mapa o nombre de config."""
+    return NOMBRES_VISIBLE.get(clave, nombre)
+
 
 def _parse_fecha(texto: str) -> datetime:
     """Parsea un momento_utc ISO8601 y lo normaliza a UTC."""
@@ -499,6 +515,7 @@ def _circuito_vacio(clave: str, nombre: str, ahora: datetime) -> dict:
     return {
         "clave": clave,
         "nombre": nombre,
+        "nombre_visible": _nombre_visible(clave, nombre),
         "estado": "desconocido",
         "desde": None,
         "duracion_min": None,
