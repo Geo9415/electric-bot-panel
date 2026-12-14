@@ -571,15 +571,17 @@
        * tenue del color cerca de la base del carril (idx − 0,32);
        * en apagón, la línea sube dentro del carril y el corte se lee
        * como banda rellena intensa a todo lo ancho del carril
-       * (markArea acotada a idx ± 0,5: el areaStyle de una línea
+       * (markArea acotada al carril: el areaStyle de una línea
        * rellenaría hasta el eje inferior y se solaparía con los
        * carriles de abajo). Desconocido = hueco (null). */
       var bandas = tramosApagon(carril.estados).map(function (tramo) {
         var fin = tramo[1] + 1 < etapas.length ? tramo[1] + 1 : tramo[1];
+        /* ±0,42 (no ±0,5): deja una calle fina entre carriles para
+         * que dos bandas de circuitos distintos no se peguen. */
         return [{
-          xAxis: etapas[tramo[0]], yAxis: carrilIdx - 0.5
+          xAxis: etapas[tramo[0]], yAxis: carrilIdx - 0.42
         }, {
-          xAxis: etapas[fin], yAxis: carrilIdx + 0.5
+          xAxis: etapas[fin], yAxis: carrilIdx + 0.42
         }];
       });
       var serie = {
@@ -641,21 +643,31 @@
         type: "category",
         data: etapas,
         boundaryGap: false,
+        /* Sin la línea del eje X: con el eje Y en −1..n, ECharts la
+         * dibuja sobre el cero (el centro del primer carril). */
+        axisLine: { show: false },
         axisLabel: { color: textoTema(), hideOverlap: true }
       },
       yAxis: {
         type: "value",
-        min: -0.5,
-        max: n - 0.5,
+        /* Enteros de −1 a n: ECharts genera los ticks desde el
+         * mínimo con el intervalo dado; con min −0,5 caerían en las
+         * fronteras entre carriles y el rótulo quedaría corrido
+         * medio carril. Así cada tick entero es el centro de un
+         * carril (y el −1 y el n quedan sin rótulo). Sin splitLine:
+         * una línea por tick cruzaría el centro de cada carril. */
+        min: -1,
+        max: n,
         interval: 1,
         axisLabel: {
           color: textoTema(),
           formatter: function (valor) {
-            var carril = carriles[Math.round(valor)];
-            return carril ? carril.nombreCorto : "";
+            var idx = Math.round(valor);
+            return idx >= 0 && idx < carriles.length
+              ? carriles[idx].nombreCorto : "";
           }
         },
-        splitLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } }
+        splitLine: { show: false }
       },
       series: series
     }, true);
