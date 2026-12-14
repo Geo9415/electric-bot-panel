@@ -56,6 +56,8 @@ lectura del panel nunca ve un JSON a medias. No importa ningún módulo
 de Electric_bot.
 
 - `--simular`: imprime el JSON por stdout sin escribir nada.
+- `--bot-db`: base de usuarios/suscripciones del bot para el campo
+  `suscripciones` (defecto: `<db-dir>/bot.db`; si no existe, `{}`).
 - Circuitos y nombres salen de `config/*.json` (`clave`, `nombre`,
   `senales[].clave/nombre`); sin config, usa los de reserva:
   habana → A800, sierpe → C50/L1675, une → MV.
@@ -76,6 +78,28 @@ de Electric_bot.
   circuito en t es su último evento ≤ t y la suma por punto es el nº
   de circuitos). El historial se dibuja como función escalón
   (`step: "end"` en ECharts), sin suavizado.
+- Fusión de señales: si `config/<canal>.json` trae `"unificar": true`
+  y `"nombre_unificado"`, todas sus señales se exportan como UN solo
+  circuito (clave de la primera señal, nombre unificado). Su estado e
+  intervalos salen de la **unión** de flujos: sin luz si cualquier
+  señal está en corte sin restablecer. `ultimos_eventos` mezcla las
+  señales (tope 10) y cada evento lleva `"circuito"` con su clave de
+  origen; la serie global cuenta el fusionado como 1 circuito.
+- Campos añadidos (retrocompatibles: los v1/v2 anteriores quedan
+  intactos): por circuito, `serie_7d` (336 puntos `{t, estado}` cada
+  30 min en la misma ventana que la global; estado
+  `con_luz`/`sin_luz`/`desconocido`, fusionado por unión si aplica);
+  y a nivel global, `suscripciones`
+  (`{"<sha256_hex(str(user_id))>": ["habana/A800", "sierpe/C50"]}`,
+  claves ya fusionadas como `canal/clave_principal`; el rol `owner`
+  queda suscrito a todos los circuitos). Sin `bot.db`, `{}`.
+- El frontend, abierto desde Telegram, calcula el mismo sha256 de su
+  user_id y, si tiene entrada, muestra **solo** sus circuitos (KPIs,
+  navegación, tarjetas, mapa e historial por suma de `serie_7d` de
+  los visibles); sin identidad muestra todo con una nota al pie, y
+  sin suscripciones muestra el estado vacío. Es un filtro de
+  **presentación**: `data.json` sigue siendo público y completo
+  (incluye `suscripciones` hasheadas, nunca user_id en claro).
 
 ### Contrato de datos
 
@@ -98,12 +122,18 @@ de Electric_bot.
        "serie_24h": [0, 0, "… (24 valores)"],
        "dias_7": [
          {"inicio": "<ISO8601 UTC>", "sin_luz_min": 600, "con_luz_min": 840}
+       ],
+       "serie_7d": [
+         {"t": "<ISO8601 UTC>", "estado": "con_luz"}
        ]}
     ]}
   ],
   "series_7d": [
     {"t": "<ISO8601 UTC>", "en_servicio": 2, "con_apagon": 2, "desconocido": 0}
-  ]
+  ],
+  "suscripciones": {
+    "<64 hex = sha256(str(user_id))>": ["habana/A800", "sierpe/C50"]
+  }
 }
 ```
 

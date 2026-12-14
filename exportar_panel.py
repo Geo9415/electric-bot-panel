@@ -8,7 +8,8 @@ simple e independiente.
 
 Uso:
     python3 exportar_panel.py [--db-dir DIR] [--config-dir DIR]
-                              [--salida data.json] [--simular]
+                              [--bot-db RUTA] [--salida data.json]
+                              [--simular]
 
 Por defecto ``db-dir`` es ``~/electric_bot/db`` y ``config-dir`` es
 ``~/electric_bot/config`` (para correr en el VPS). Cada canal tiene su
@@ -21,6 +22,7 @@ Contrato de salida: ver README.md.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -102,11 +104,23 @@ def _canales(config_dir: Path) -> list[dict]:
                         if not (isinstance(nombre_s, str) and nombre_s):
                             nombre_s = f"Circuito {senal['clave']}"
                         circuitos.append((senal["clave"], nombre_s))
+            # Fusión de señales: solo si la config pide unificar y da
+            # nombre unificado. Sin ambos, el canal se exporta señal a
+            # señal como hasta ahora.
+            nombre_unificado = datos.get("nombre_unificado")
+            unificar = (
+                datos.get("unificar") is True
+                and isinstance(nombre_unificado, str)
+                and bool(nombre_unificado.strip())
+                and bool(circuitos)
+            )
             encontrados[clave] = {
                 "clave": clave,
                 "nombre": nombre,
                 "config": datos,
                 "circuitos": circuitos,
+                "unificar": unificar,
+                "nombre_unificado": nombre_unificado.strip() if unificar else None,
             }
     if not encontrados:
         return [
@@ -115,6 +129,8 @@ def _canales(config_dir: Path) -> list[dict]:
                 "nombre": nombre,
                 "config": None,
                 "circuitos": list(circuitos),
+                "unificar": False,
+                "nombre_unificado": None,
             }
             for clave, nombre, circuitos in CANALES_DEFECTO
         ]
@@ -131,6 +147,19 @@ def _canales(config_dir: Path) -> list[dict]:
     for canal in resultado:
         if not canal["circuitos"] and canal["clave"] in defecto:
             canal["circuitos"] = list(defecto[canal["clave"]])
+        # Si los circuitos por defecto acaban de rellenar la lista, la
+        # fusión pedida por la config se evalúa con la lista ya completa.
+        config = canal.get("config") or {}
+        nombre_unificado = config.get("nombre_unificado")
+        canal["unificar"] = (
+            config.get("unificar") is True
+            and isinstance(nombre_unificado, str)
+            and bool(nombre_unificado.strip())
+            and bool(canal["circuitos"])
+        )
+        canal["nombre_unificado"] = (
+            nombre_unificado.strip() if canal["unificar"] else None
+        )
     return resultado
 
 
@@ -212,6 +241,37 @@ def _dias_7(
     return dias
 
 
+def _tiempos_7d(ahora: datetime) -> list[datetime]:
+    """336 instantes cada 30 min en 7 días; el último es ``ahora``.
+
+    Es la misma ventana de la serie global y de la serie por circuito,
+    para que ambas sean comparables punto a punto.
+    """
+    inicio = ahora - timedelta(days=7)
+    return [inicio + timedelta(minutes=30 * (i + 1)) for i in range(336)]
+
+
+def _serie_7d_circuito(
+    eventos: list[tuple[datetime, str]], ahora: datetime
+) -> list[dict]:
+    """Estado de UN circuito cada 30 min durante 7 días (336 puntos).
+
+    ``eventos`` va ordenado por momento, con tipos CORTE /
+    RESTABLECIMIENTO (sintéticos de unión en el caso fusionado). El
+    estado en t es el del último evento ≤ t; antes del primero,
+    ``desconocido``.
+    """
+    serie: list[dict] = []
+    idx = 0
+    estado = "desconocido"
+    for t in _tiempos_7d(ahora):
+        while idx < len(eventos) and eventos[idx][0] <= t:
+            estado = "sin_luz" if eventos[idx][1] == "CORTE" else "con_luz"
+            idx += 1
+        serie.append({"t": _iso(t), "estado": estado})
+    return serie
+
+
 def _series_7d(
     eventos_por_circuito: list[list[tuple[datetime, str]]], ahora: datetime
 ) -> list[dict]:
@@ -220,9 +280,7 @@ def _series_7d(
     El estado de un circuito en t es el de su último evento ≤ t (antes del
     primer evento: desconocido). Cada punto suma el nº de circuitos.
     """
-    inicio = ahora - timedelta(days=7)
-    # t_i = inicio + (i+1)·30 min, i=0..335: el último punto es ``ahora``.
-    tiempos = [inicio + timedelta(minutes=30 * (i + 1)) for i in range(336)]
+    tiempos = _tiempos_7d(ahora)
     indices = [0] * len(eventos_por_circuito)
     estados = ["desconocido"] * len(eventos_por_circuito)
     serie: list[dict] = []
@@ -253,15 +311,72 @@ def _series_7d(
     return serie
 
 
-def _ultimas_24h(filas: list[sqlite3.Row], ahora: datetime) -> dict | None:
-    """Minutos con/sin luz en las últimas 24 h, solapando intervalos.
+def _intervalos_union(
+    flujos: list[list[tuple[datetime, str]]],
+) -> tuple[
+    list[tuple[datetime, datetime | None]],
+    list[tuple[datetime, str]],
+    str,
+    datetime | None,
+]:
+    """Une varios flujos de eventos en intervalos y eventos sintéticos.
 
-    None si no hay eventos, o si no hay ningún intervalo CORTE (el
-    tiempo anterior al primer CORTE es desconocido: no se inventa).
+    Barrido conjunto por instantes (todos los eventos de un mismo
+    instante se aplican antes de evaluar): la unión está sin luz si
+    CUALQUIER señal está en CORTE sin restablecer; con luz si ninguna
+    está en corte y al menos una señal tiene eventos; desconocido si
+    ninguna señal tiene eventos todavía.
+
+    Devuelve (tramos unión, eventos sintéticos CORTE/RESTABLECIMIENTO
+    solo en los cambios de estado de la unión, estado actual, desde
+    = instante en que la unión entró en su estado actual).
     """
-    if not filas:
-        return None
-    tramos = _intervalos(filas)
+    indices = [0] * len(flujos)
+    estados: list[str | None] = [None] * len(flujos)
+    instantes = sorted(
+        {momento for flujo in flujos for momento, _tipo in flujo}
+    )
+    tramos: list[tuple[datetime, datetime | None]] = []
+    sinteticos: list[tuple[datetime, str]] = []
+    categoria = "desconocido"
+    desde_cat: datetime | None = None
+    abierto: datetime | None = None
+    for t in instantes:
+        for n, flujo in enumerate(flujos):
+            while indices[n] < len(flujo) and flujo[indices[n]][0] <= t:
+                estados[n] = flujo[indices[n]][1]
+                indices[n] += 1
+        if any(estado == "CORTE" for estado in estados):
+            nueva = "sin_luz"
+        elif any(estado is not None for estado in estados):
+            nueva = "con_luz"
+        else:
+            nueva = "desconocido"
+        if nueva != categoria:
+            if nueva == "sin_luz":
+                abierto = t
+                sinteticos.append((t, "CORTE"))
+            elif categoria == "sin_luz" and nueva == "con_luz":
+                tramos.append((abierto, t))
+                abierto = None
+                sinteticos.append((t, "RESTABLECIMIENTO"))
+            elif nueva == "con_luz":
+                sinteticos.append((t, "RESTABLECIMIENTO"))
+            categoria = nueva
+            desde_cat = t
+    if abierto is not None:
+        tramos.append((abierto, None))
+    return tramos, sinteticos, categoria, desde_cat
+
+
+def _ultimas_24h_tramos(
+    tramos: list[tuple[datetime, datetime | None]], ahora: datetime
+) -> dict | None:
+    """Minutos con/sin luz en las últimas 24 h según unos tramos.
+
+    None si no hay ningún tramo (el tiempo anterior al primer CORTE
+    es desconocido: no se inventa).
+    """
     if not tramos:
         return None
     inicio = ahora - timedelta(hours=24)
@@ -275,15 +390,32 @@ def _ultimas_24h(filas: list[sqlite3.Row], ahora: datetime) -> dict | None:
     return {"con_luz_min": 24 * 60 - sin_luz, "sin_luz_min": sin_luz}
 
 
-def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
-              ahora: datetime,
-              registro_eventos: list[tuple[datetime, str]] | None = None) -> dict:
-    """Estado de un circuito desde la tabla eventos (o desconocido).
+def _ultimas_24h(filas: list[sqlite3.Row], ahora: datetime) -> dict | None:
+    """Minutos con/sin luz en las últimas 24 h, solapando intervalos.
 
-    Si se pasa ``registro_eventos`` se le añaden los (momento, tipo) del
-    circuito en orden, para construir la ``series_7d`` global.
+    None si no hay eventos, o si no hay ningún intervalo CORTE.
     """
-    resultado: dict = {
+    if not filas:
+        return None
+    return _ultimas_24h_tramos(_intervalos(filas), ahora)
+
+
+def _leer_filas(con: sqlite3.Connection, clave: str) -> list[sqlite3.Row]:
+    """Eventos de una señal en orden (momento, id); [] si no se pueden leer."""
+    try:
+        return con.execute(
+            "SELECT tipo, momento_utc, duracion_min, origen FROM eventos "
+            "WHERE circuito = ? ORDER BY momento_utc, id",
+            (clave,),
+        ).fetchall()
+    except sqlite3.Error as exc:
+        print(f"aviso: error leyendo eventos de {clave}: {exc}", file=sys.stderr)
+        return []
+
+
+def _circuito_vacio(clave: str, nombre: str, ahora: datetime) -> dict:
+    """Circuito sin datos conocidos (sin base, sin eventos o sin leer)."""
+    return {
         "clave": clave,
         "nombre": nombre,
         "estado": "desconocido",
@@ -294,18 +426,22 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
         "cortes_24h": 0,
         "serie_24h": [0] * 24,
         "dias_7": _dias_7([], ahora),
+        "serie_7d": _serie_7d_circuito([], ahora),
     }
+
+
+def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
+              ahora: datetime,
+              registro_eventos: list[tuple[datetime, str]] | None = None) -> dict:
+    """Estado de un circuito desde la tabla eventos (o desconocido).
+
+    Si se pasa ``registro_eventos`` se le añaden los (momento, tipo) del
+    circuito en orden, para construir la ``series_7d`` global.
+    """
+    resultado: dict = _circuito_vacio(clave, nombre, ahora)
     if con is None:
         return resultado
-    try:
-        filas = con.execute(
-            "SELECT tipo, momento_utc, duracion_min, origen FROM eventos "
-            "WHERE circuito = ? ORDER BY momento_utc, id",
-            (clave,),
-        ).fetchall()
-    except sqlite3.Error as exc:
-        print(f"aviso: error leyendo eventos de {clave}: {exc}", file=sys.stderr)
-        return resultado
+    filas = _leer_filas(con, clave)
     if not filas:
         return resultado
 
@@ -323,10 +459,12 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
         minutos = int((ahora - desde).total_seconds() // 60)
         resultado["duracion_min"] = max(0, minutos)
 
+    eventos = [
+        (_parse_fecha(fila["momento_utc"]), fila["tipo"]) for fila in filas
+    ]
     if registro_eventos is not None:
-        registro_eventos.extend(
-            (_parse_fecha(fila["momento_utc"]), fila["tipo"]) for fila in filas
-        )
+        registro_eventos.extend(eventos)
+    resultado["serie_7d"] = _serie_7d_circuito(eventos, ahora)
     resultado["ultimas_24h"] = _ultimas_24h(filas, ahora)
     tramos = _intervalos(filas)
     inicio_24h = ahora - timedelta(hours=24)
@@ -350,10 +488,146 @@ def _circuito(con: sqlite3.Connection | None, clave: str, nombre: str,
     return resultado
 
 
-def generar(db_dir: Path, config_dir: Path, ahora: datetime) -> dict:
-    """Construye el documento completo del panel."""
+def _circuito_fusionado(
+    con: sqlite3.Connection | None,
+    senales: list[tuple[str, str]],
+    nombre_unificado: str,
+    ahora: datetime,
+    registro_eventos: list[tuple[datetime, str]] | None = None,
+) -> dict:
+    """Un solo circuito para varias señales (unión física de cortes).
+
+    Clave = la de la primera señal; nombre = el unificado. Estado,
+    intervalos y series salen de la unión de los flujos (ver
+    ``_intervalos_union``). ``ultimos_eventos`` mezcla todas las
+    señales (tope 10, más reciente primero) y cada evento lleva un
+    campo extra ``circuito`` con la clave de origen. Los eventos
+    sintéticos de la unión se añaden a ``registro_eventos`` para que
+    la ``series_7d`` global cuente este circuito fusionado como uno.
+    """
+    clave_principal = senales[0][0]
+    resultado: dict = _circuito_vacio(clave_principal, nombre_unificado, ahora)
+    if con is None:
+        return resultado
+    flujos: list[list[tuple[datetime, str]]] = []
+    mezclados: list[tuple[datetime, int, dict]] = []
+    secuencia = 0
+    for clave_senal, _nombre_senal in senales:
+        filas = _leer_filas(con, clave_senal)
+        flujo: list[tuple[datetime, str]] = []
+        for fila in filas:
+            momento = _parse_fecha(fila["momento_utc"])
+            flujo.append((momento, fila["tipo"]))
+            mezclados.append(
+                (
+                    momento,
+                    secuencia,
+                    {
+                        "tipo": fila["tipo"],
+                        "momento": _iso(momento),
+                        "duracion_min": fila["duracion_min"],
+                        "origen": fila["origen"],
+                        "circuito": clave_senal,
+                    },
+                )
+            )
+            secuencia += 1
+        flujos.append(flujo)
+    if not mezclados:
+        return resultado
+
+    tramos, sinteticos, estado, desde_dt = _intervalos_union(flujos)
+    if registro_eventos is not None:
+        registro_eventos.extend(sinteticos)
+    resultado["estado"] = estado
+    if desde_dt is not None and estado in ("sin_luz", "con_luz"):
+        resultado["desde"] = _iso(desde_dt)
+        minutos = int((ahora - desde_dt).total_seconds() // 60)
+        resultado["duracion_min"] = max(0, minutos)
+    resultado["ultimas_24h"] = _ultimas_24h_tramos(tramos, ahora)
+    inicio_24h = ahora - timedelta(hours=24)
+    resultado["cortes_24h"] = sum(
+        1 for desde_tramo, _hasta in tramos if inicio_24h <= desde_tramo <= ahora
+    )
+    resultado["serie_24h"] = _serie_24h(tramos, ahora)
+    resultado["dias_7"] = _dias_7(tramos, ahora)
+    resultado["serie_7d"] = _serie_7d_circuito(sinteticos, ahora)
+    mezclados.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    resultado["ultimos_eventos"] = [evento for _m, _s, evento in mezclados[:10]]
+    return resultado
+
+
+def _suscripciones(
+    ruta_bot: Path,
+    mapas_por_canal: dict[str, dict[str, str]],
+    claves_fusionadas: list[str],
+) -> dict[str, list[str]]:
+    """Suscripciones por usuario con la clave hasheada (sha256 del id).
+
+    Lee ``usuarios`` y ``suscripciones`` de bot.db (solo lectura). El
+    rol ``owner`` queda suscrito a TODOS los circuitos fusionados.
+    Cada clave de circuito va ya fusionada (``canal/clave_principal``):
+    en un canal que unifica, cualquier señal suya mapea a la primera.
+    Sin bot.db (o ante un error de lectura) devuelve {} sin romper el
+    resto de la exportación. Nunca emite user_id en claro.
+    """
+    if not ruta_bot.is_file():
+        return {}
+    try:
+        con = _conectar(ruta_bot)
+    except sqlite3.Error as exc:
+        print(f"aviso: no se pudo abrir {ruta_bot}: {exc}", file=sys.stderr)
+        return {}
+    try:
+        usuarios = con.execute(
+            "SELECT user_id, rol FROM usuarios ORDER BY user_id"
+        ).fetchall()
+        filas_subs = con.execute(
+            "SELECT user_id, canal, senal FROM suscripciones "
+            "ORDER BY user_id, canal, senal"
+        ).fetchall()
+    except sqlite3.Error as exc:
+        print(f"aviso: error leyendo {ruta_bot}: {exc}", file=sys.stderr)
+        return {}
+    finally:
+        con.close()
+
+    owners = {
+        fila["user_id"] for fila in usuarios if fila["rol"] == "owner"
+    }
+    por_usuario: dict[int, list[str]] = {fila["user_id"]: [] for fila in usuarios}
+    for fila in filas_subs:
+        user_id = fila["user_id"]
+        canal_clave = fila["canal"]
+        senal = fila["senal"]
+        mapa = mapas_por_canal.get(canal_clave, {})
+        clave_fusionada = mapa.get(senal, senal)
+        clave_circuito = f"{canal_clave}/{clave_fusionada}"
+        lista = por_usuario.setdefault(user_id, [])
+        if clave_circuito not in lista:
+            lista.append(clave_circuito)
+
+    resultado: dict[str, list[str]] = {}
+    for user_id in sorted(por_usuario):
+        resumen = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
+        if user_id in owners:
+            resultado[resumen] = list(claves_fusionadas)
+        else:
+            resultado[resumen] = list(por_usuario[user_id])
+    return resultado
+
+
+def generar(db_dir: Path, config_dir: Path, ahora: datetime,
+            bot_db: Path | None = None) -> dict:
+    """Construye el documento completo del panel.
+
+    ``bot_db`` es la base de usuarios/suscripciones del bot; por
+    defecto, ``<db_dir>/bot.db``.
+    """
     canales: list[dict] = []
     eventos_por_circuito: list[list[tuple[datetime, str]]] = []
+    mapas_por_canal: dict[str, dict[str, str]] = {}
+    claves_fusionadas: list[str] = []
     for canal in _canales(config_dir):
         ruta = _ruta_db(db_dir, canal["clave"], canal["config"])
         con: sqlite3.Connection | None = None
@@ -369,21 +643,50 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime) -> dict:
                 print(f"aviso: no se pudo abrir {ruta}: {exc}", file=sys.stderr)
         try:
             circuitos = []
-            for clave, nombre in canal["circuitos"]:
-                registro: list[tuple[datetime, str]] = []
-                circuitos.append(_circuito(con, clave, nombre, ahora, registro))
-                eventos_por_circuito.append(registro)
+            if canal.get("unificar") and canal["circuitos"]:
+                nombre_unificado = canal.get("nombre_unificado") or canal["nombre"]
+                registro_fusion: list[tuple[datetime, str]] = []
+                circuitos.append(
+                    _circuito_fusionado(
+                        con,
+                        canal["circuitos"],
+                        nombre_unificado,
+                        ahora,
+                        registro_fusion,
+                    )
+                )
+                eventos_por_circuito.append(registro_fusion)
+                clave_principal = canal["circuitos"][0][0]
+                mapas_por_canal[canal["clave"]] = {
+                    clave_senal: clave_principal
+                    for clave_senal, _nombre_senal in canal["circuitos"]
+                }
+            else:
+                for clave, nombre in canal["circuitos"]:
+                    registro = []
+                    circuitos.append(_circuito(con, clave, nombre, ahora, registro))
+                    eventos_por_circuito.append(registro)
+                mapas_por_canal[canal["clave"]] = {
+                    clave_senal: clave_senal
+                    for clave_senal, _nombre_senal in canal["circuitos"]
+                }
+            for circuito in circuitos:
+                claves_fusionadas.append(f"{canal['clave']}/{circuito['clave']}")
         finally:
             if con is not None:
                 con.close()
         canales.append(
             {"clave": canal["clave"], "nombre": canal["nombre"], "circuitos": circuitos}
         )
+    ruta_bot_db = bot_db if bot_db is not None else db_dir / "bot.db"
     return {
         "generado_en": _iso(ahora),
         "fuente": "Electric_bot · VPS",
         "canales": canales,
         "series_7d": _series_7d(eventos_por_circuito, ahora),
+        "suscripciones": _suscripciones(
+            ruta_bot_db, mapas_por_canal, claves_fusionadas
+        ),
     }
 
 
@@ -427,6 +730,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Directorio con <canal>.json (defecto: %(default)s)",
     )
     parser.add_argument(
+        "--bot-db",
+        default=None,
+        help="Base de usuarios/suscripciones del bot "
+        "(defecto: <db-dir>/bot.db)",
+    )
+    parser.add_argument(
         "--salida",
         default="data.json",
         help="Archivo de salida (defecto: %(default)s)",
@@ -443,6 +752,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.db_dir).expanduser(),
         Path(args.config_dir).expanduser(),
         ahora,
+        bot_db=Path(args.bot_db).expanduser() if args.bot_db else None,
     )
     texto = json.dumps(documento, ensure_ascii=False, indent=2) + "\n"
     if args.simular:

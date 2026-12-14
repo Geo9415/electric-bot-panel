@@ -450,6 +450,7 @@ body {
 .error-caja p { margin-top: 0; }
 
 .pie { margin-top: 1.25rem; font-size: 0.85rem; }
+.nota-suscripciones { font-size: 0.82rem; margin: 0.45rem 0 0; }
 
 .acerca-modal {
   position: fixed;

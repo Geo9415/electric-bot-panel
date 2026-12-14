@@ -171,6 +171,84 @@
   var diasChart = null;
   var sparkCharts = {}; /* clave de circuito -> instancia ECharts */
 
+  /* Filtro por suscripciones (presentación): null = sin filtro (todo
+   * visible); un Set (también vacío) = filtro aplicado y solo esas
+   * claves «canal/circuito» son visibles. */
+  var circuitosVisibles = null;
+  var filtroAplicado = false;
+  var hayIdentidad = false;
+  var identidadPromise = null;
+
+  /* sha256(str(user_id de Telegram)) en hex, o null si no hay
+   * identidad utilizable (sin Telegram, sin usuario o sin
+   * crypto.subtle). Nunca rechaza: ante cualquier error, null — la
+   * carga de datos no debe bloquearse y se muestra todo. */
+  function obtenerHashIdentidad() {
+    if (identidadPromise) return identidadPromise;
+    identidadPromise = new Promise(function (resolve) {
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        var usuario = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+        var id = usuario ? usuario.id : null;
+        if (id == null || !window.crypto || !window.crypto.subtle ||
+            typeof window.crypto.subtle.digest !== "function" ||
+            typeof TextEncoder === "undefined") {
+          resolve(null);
+          return;
+        }
+        var bytes = new TextEncoder().encode(String(id));
+        window.crypto.subtle.digest("SHA-256", bytes).then(function (buf) {
+          var hex = Array.prototype.map.call(
+            new Uint8Array(buf),
+            function (b) { return ("0" + b.toString(16)).slice(-2); }
+          ).join("");
+          resolve(hex);
+        }).catch(function () { resolve(null); });
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return identidadPromise;
+  }
+
+  /* Aplica el filtro a partir del hash (o lo retira si no hay
+   * identidad o el JSON no trae «suscripciones»: degradación a todo
+   * visible). Con identidad y «suscripciones» presente, un hash sin
+   * entrada visible equivale a cero circuitos suscritos. */
+  function aplicarFiltro(hash) {
+    hayIdentidad = !!hash;
+    filtroAplicado = false;
+    circuitosVisibles = null;
+    if (!hash || !datos) return;
+    var subs = datos.suscripciones;
+    if (!subs || typeof subs !== "object" || Array.isArray(subs)) return;
+    filtroAplicado = true;
+    var lista = subs[hash];
+    circuitosVisibles = new Set(
+      Array.isArray(lista)
+        ? lista.filter(function (x) { return typeof x === "string"; })
+        : []
+    );
+    /* La v2 no persiste selección, pero una clave heredada de la v1
+     * («panel-canal») no debe sobrevivir a un canal ya no visible. */
+    try {
+      var recordado = window.localStorage
+        ? window.localStorage.getItem("panel-canal") : null;
+      if (recordado) {
+        var sigueVisible = false;
+        circuitosVisibles.forEach(function (clave) {
+          if (clave.indexOf(recordado + "/") === 0) sigueVisible = true;
+        });
+        if (!sigueVisible) window.localStorage.removeItem("panel-canal");
+      }
+    } catch (e) { /* sin storage: nada que limpiar */ }
+  }
+
+  function esVisible(canalClave, circuitoClave) {
+    return !circuitosVisibles ||
+      circuitosVisibles.has(canalClave + "/" + circuitoClave);
+  }
+
   function el(id) { return document.getElementById(id); }
 
   function vaciar(nodo) {
@@ -215,11 +293,15 @@
   /* ---------- Datos ---------- */
 
   function listaCircuitos() {
+    /* Con filtro aplicado, solo los circuitos visibles: de aquí salen
+     * KPIs, navegación, tarjetas, sparklines y la búsqueda del mapa. */
     var lista = [];
     if (!datos || !datos.canales) return lista;
     datos.canales.forEach(function (canal) {
       (canal.circuitos || []).forEach(function (circuito) {
-        lista.push({ canal: canal, circuito: circuito });
+        if (esVisible(canal.clave, circuito.clave)) {
+          lista.push({ canal: canal, circuito: circuito });
+        }
       });
     });
     return lista;
@@ -347,10 +429,39 @@
 
   /* ---------- Dashboard: historial (ECharts, step) ---------- */
 
+  /* Sin filtro: la serie global del JSON. Con filtro: suma de las
+   * «serie_7d» POR CIRCUITO de los visibles, alineadas por instante
+   * (nunca la global, que cuenta circuitos no suscritos). */
+  function serieParaHistorial() {
+    if (!filtroAplicado) {
+      return (datos && Array.isArray(datos.series_7d)) ? datos.series_7d : [];
+    }
+    var porTiempo = {};
+    var orden = [];
+    listaCircuitos().forEach(function (item) {
+      var serieCircuito = item.circuito.serie_7d;
+      if (!Array.isArray(serieCircuito)) return;
+      serieCircuito.forEach(function (punto) {
+        if (!punto || typeof punto.t !== "string") return;
+        if (!porTiempo[punto.t]) {
+          porTiempo[punto.t] = {
+            t: punto.t, en_servicio: 0, con_apagon: 0, desconocido: 0
+          };
+          orden.push(punto.t);
+        }
+        var destino = punto.estado === "con_luz" ? "en_servicio"
+          : punto.estado === "sin_luz" ? "con_apagon" : "desconocido";
+        porTiempo[punto.t][destino] += 1;
+      });
+    });
+    orden.sort();
+    return orden.map(function (t) { return porTiempo[t]; });
+  }
+
   function pintarHistorial() {
     var contenedor = el("historial-chart");
     var fallback = el("historial-fallback");
-    var serie = (datos && Array.isArray(datos.series_7d)) ? datos.series_7d : [];
+    var serie = serieParaHistorial();
     if (!hayECharts() || serie.length === 0) {
       fallback.hidden = false;
       contenedor.hidden = true;
@@ -684,6 +795,9 @@
       if (evento.origen && evento.origen !== "canal") {
         li.appendChild(crear("span", "origen", "(" + evento.origen + ")"));
       }
+      if (evento.circuito && evento.circuito !== circuito.clave) {
+        li.appendChild(crear("span", "origen", "· " + evento.circuito));
+      }
       lista.appendChild(li);
     });
     contenedor.appendChild(lista);
@@ -721,11 +835,32 @@
 
   /* ---------- Vistas ---------- */
 
+  /* Estado vacío (filtrado sin circuitos): sin tarjetas ni gráfica.
+   * Devuelve true si quedó aplicado y oculta las dos vistas. */
+  function pintarEstadoVacio() {
+    var vacio = !!datos && filtroAplicado && listaCircuitos().length === 0;
+    var nodo = el("sin-suscripciones");
+    if (nodo) nodo.hidden = !vacio;
+    if (vacio) {
+      el("vista-dashboard").hidden = true;
+      el("vista-detalle").hidden = true;
+    }
+    return vacio;
+  }
+
+  /* Nota al pie solo sin identidad Telegram (navegador o hash no
+   * disponible); oculta si hubo filtro aplicado. */
+  function pintarNotaSuscripciones() {
+    var nota = el("nota-suscripciones");
+    if (nota) nota.hidden = hayIdentidad || filtroAplicado;
+  }
+
   function mostrarDashboard() {
     vistaActual = "dashboard";
     circuitoActual = null;
     el("vista-detalle").hidden = true;
     el("vista-dashboard").hidden = false;
+    pintarEstadoVacio(); /* si está vacío, vuelve a ocultar el dashboard */
     actualizarBackButton();
     pintarNavegacion();
     if (typeof requestAnimationFrame === "function") {
@@ -741,6 +876,10 @@
   }
 
   function mostrarDetalle(clave) {
+    if (!buscarCircuito(clave)) { /* no visible con el filtro aplicado */
+      mostrarDashboard();
+      return;
+    }
     vistaActual = "detalle";
     circuitoActual = clave;
     el("vista-dashboard").hidden = true;
@@ -772,6 +911,15 @@
   }
 
   function pintarTodo() {
+    /* Una selección en memoria (detalle abierto) solo se mantiene si
+     * el circuito sigue visible con el filtro recién aplicado. */
+    if (vistaActual === "detalle" && circuitoActual &&
+        !buscarCircuito(circuitoActual)) {
+      vistaActual = "dashboard";
+      circuitoActual = null;
+      el("vista-detalle").hidden = true;
+      el("vista-dashboard").hidden = false;
+    }
     pintarActualizado();
     pintarNavegacion();
     pintarKPIs();
@@ -779,6 +927,8 @@
     pintarMapa();
     pintarTarjetas();
     if (vistaActual === "detalle" && circuitoActual) rellenarDetalle();
+    pintarEstadoVacio();
+    pintarNotaSuscripciones();
     refrescarIconos();
   }
 
@@ -795,7 +945,13 @@
         if (!json || !Array.isArray(json.canales)) throw new Error("formato inesperado");
         datos = json;
         if (json.fuente) el("fuente").textContent = json.fuente;
-        pintarTodo();
+        /* El hash de identidad es asíncrono y nunca rechaza (null si
+         * falla): se espera antes de pintar para aplicar el filtro de
+         * una sola vez, sin bloquear la carga si algo va mal. */
+        return obtenerHashIdentidad().then(function (hash) {
+          aplicarFiltro(hash);
+          pintarTodo();
+        });
       })
       .catch(function (err) {
         var detalle = err && err.message ? " (" + err.message + ")" : "";

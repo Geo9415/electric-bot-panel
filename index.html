@@ -57,6 +57,12 @@
         <button id="btn-reintentar" type="button" class="oc-button">Reintentar</button>
       </div>
 
+      <!-- Estado vacío: usuario Telegram identificado sin suscripciones -->
+      <section id="sin-suscripciones" class="bloque" hidden>
+        <h2 class="bloque-titulo">Sin circuitos suscritos</h2>
+        <p id="sin-suscripciones-texto">No tienes circuitos suscritos. En el chat del bot envía el nombre del circuito (p. ej. A800) para suscribirte.</p>
+      </section>
+
       <!-- Vista Dashboard -->
       <main id="vista-dashboard">
         <h2 class="vista-titulo text-xl font-bold">Dashboard</h2>
@@ -168,6 +174,7 @@
       <footer class="pie oc-muted">
         <span id="fuente">Electric_bot · VPS</span>
         · <button id="btn-acerca-pie" type="button" class="enlace">Acerca de</button>
+        <p id="nota-suscripciones" class="nota-suscripciones" hidden>Abre la app desde el botón del bot para ver solo tus circuitos suscritos.</p>
       </footer>
     </div>
   </div>
