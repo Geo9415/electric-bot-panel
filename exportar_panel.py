@@ -354,7 +354,7 @@ def _serie_7d_circuito(
     """Estado de UN circuito cada 30 min durante 7 días (336 puntos).
 
     ``eventos`` va ordenado por momento, con tipos CORTE /
-    RESTABLECIMIENTO (sintéticos de unión en el caso fusionado). El
+    RESTABLECIMIENTO (sintéticos de último-evento en el caso fusionado). El
     estado en t es el del último evento ≤ t; antes del primero,
     ``desconocido``.
     """
@@ -408,59 +408,60 @@ def _series_7d(
     return serie
 
 
-def _intervalos_union(
-    flujos: list[list[tuple[datetime, str]]],
+def _intervalos_ultimo_evento(
+    flujos: list[list[tuple[datetime, int, str]]],
 ) -> tuple[
     list[tuple[datetime, datetime | None]],
     list[tuple[datetime, str]],
     str,
     datetime | None,
 ]:
-    """Une varios flujos de eventos en intervalos y eventos sintéticos.
+    """Fusiona varios flujos en uno solo de último-evento-manda.
 
-    Barrido conjunto por instantes (todos los eventos de un mismo
-    instante se aplican antes de evaluar): la unión está sin luz si
-    CUALQUIER señal está en CORTE sin restablecer; con luz si ninguna
-    está en corte y al menos una señal tiene eventos; desconocido si
-    ninguna señal tiene eventos todavía.
+    Las señales unificadas son el mismo circuito físico, así que manda
+    el evento más reciente entre todas (la misma regla que el bot:
+    «el evento más reciente entre ambas señales»). Todos los eventos
+    se ordenan por (momento_utc, id) y el estado en cada instante es
+    el tipo del último evento: CORTE → sin_luz, RESTABLECIMIENTO →
+    con_luz; antes del primero, desconocido. Un RESTABLECIMIENTO de
+    una señal cierra un corte abierto por otra y viceversa; un CORTE
+    viejo sin restablecimiento registrado en su señal no deja el
+    circuito «sin luz» para siempre si la otra señal siguió
+    restableciendo (hueco conocido del clasificador de averías, S3).
 
-    Devuelve (tramos unión, eventos sintéticos CORTE/RESTABLECIMIENTO
-    solo en los cambios de estado de la unión, estado actual, desde
-    = instante en que la unión entró en su estado actual).
+    Devuelve (tramos, eventos sintéticos CORTE/RESTABLECIMIENTO solo
+    en los cambios de estado del flujo fusionado, estado actual,
+    desde = instante en que el flujo entró en su estado actual).
     """
-    indices = [0] * len(flujos)
-    estados: list[str | None] = [None] * len(flujos)
-    instantes = sorted(
-        {momento for flujo in flujos for momento, _tipo in flujo}
+    mezclados = sorted(
+        (momento, id_evento, tipo)
+        for flujo in flujos
+        for momento, id_evento, tipo in flujo
     )
     tramos: list[tuple[datetime, datetime | None]] = []
     sinteticos: list[tuple[datetime, str]] = []
     categoria = "desconocido"
     desde_cat: datetime | None = None
     abierto: datetime | None = None
-    for t in instantes:
-        for n, flujo in enumerate(flujos):
-            while indices[n] < len(flujo) and flujo[indices[n]][0] <= t:
-                estados[n] = flujo[indices[n]][1]
-                indices[n] += 1
-        if any(estado == "CORTE" for estado in estados):
+    for momento, _id_evento, tipo in mezclados:
+        if tipo == "CORTE":
             nueva = "sin_luz"
-        elif any(estado is not None for estado in estados):
+        elif tipo == "RESTABLECIMIENTO":
             nueva = "con_luz"
         else:
-            nueva = "desconocido"
-        if nueva != categoria:
-            if nueva == "sin_luz":
-                abierto = t
-                sinteticos.append((t, "CORTE"))
-            elif categoria == "sin_luz" and nueva == "con_luz":
-                tramos.append((abierto, t))
-                abierto = None
-                sinteticos.append((t, "RESTABLECIMIENTO"))
-            elif nueva == "con_luz":
-                sinteticos.append((t, "RESTABLECIMIENTO"))
-            categoria = nueva
-            desde_cat = t
+            continue
+        if nueva == categoria:
+            continue
+        if nueva == "sin_luz":
+            abierto = momento
+            sinteticos.append((momento, "CORTE"))
+        else:
+            if categoria == "sin_luz" and abierto is not None:
+                tramos.append((abierto, momento))
+            abierto = None
+            sinteticos.append((momento, "RESTABLECIMIENTO"))
+        categoria = nueva
+        desde_cat = momento
     if abierto is not None:
         tramos.append((abierto, None))
     return tramos, sinteticos, categoria, desde_cat
@@ -501,7 +502,7 @@ def _leer_filas(con: sqlite3.Connection, clave: str) -> list[sqlite3.Row]:
     """Eventos de una señal en orden (momento, id); [] si no se pueden leer."""
     try:
         return con.execute(
-            "SELECT tipo, momento_utc, duracion_min, origen FROM eventos "
+            "SELECT id, tipo, momento_utc, duracion_min, origen FROM eventos "
             "WHERE circuito = ? ORDER BY momento_utc, id",
             (clave,),
         ).fetchall()
@@ -605,29 +606,31 @@ def _circuito_fusionado(
     ahora: datetime,
     registro_eventos: list[tuple[datetime, str]] | None = None,
 ) -> dict:
-    """Un solo circuito para varias señales (unión física de cortes).
+    """Un solo circuito para varias señales (mismo circuito físico).
 
     Clave = la de la primera señal; nombre = el unificado. Estado,
-    intervalos y series salen de la unión de los flujos (ver
-    ``_intervalos_union``). ``ultimos_eventos`` mezcla todas las
-    señales (tope 10, más reciente primero) y cada evento lleva un
-    campo extra ``circuito`` con la clave de origen. Los eventos
-    sintéticos de la unión se añaden a ``registro_eventos`` para que
-    la ``series_7d`` global cuente este circuito fusionado como uno.
+    intervalos y series salen del flujo último-evento-manda (ver
+    ``_intervalos_ultimo_evento``): el evento más reciente entre
+    todas las señales manda, igual que en el bot. ``ultimos_eventos``
+    mezcla todas las señales (tope 10, más reciente primero) y cada
+    evento lleva un campo extra ``circuito`` con la clave de origen.
+    Los eventos sintéticos del flujo se añaden a ``registro_eventos``
+    para que la ``series_7d`` global cuente este circuito fusionado
+    como uno.
     """
     clave_principal = senales[0][0]
     resultado: dict = _circuito_vacio(clave_principal, nombre_unificado, ahora)
     if con is None:
         return resultado
-    flujos: list[list[tuple[datetime, str]]] = []
+    flujos: list[list[tuple[datetime, int, str]]] = []
     mezclados: list[tuple[datetime, int, dict]] = []
     secuencia = 0
     for clave_senal, _nombre_senal in senales:
         filas = _leer_filas(con, clave_senal)
-        flujo: list[tuple[datetime, str]] = []
+        flujo: list[tuple[datetime, int, str]] = []
         for fila in filas:
             momento = _parse_fecha(fila["momento_utc"])
-            flujo.append((momento, fila["tipo"]))
+            flujo.append((momento, fila["id"], fila["tipo"]))
             mezclados.append(
                 (
                     momento,
@@ -646,7 +649,7 @@ def _circuito_fusionado(
     if not mezclados:
         return resultado
 
-    tramos, sinteticos, estado, desde_dt = _intervalos_union(flujos)
+    tramos, sinteticos, estado, desde_dt = _intervalos_ultimo_evento(flujos)
     if registro_eventos is not None:
         registro_eventos.extend(sinteticos)
     resultado["estado"] = estado
