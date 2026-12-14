@@ -110,20 +110,9 @@
         <section class="bloque" aria-labelledby="mapa-titulo">
           <h3 id="mapa-titulo" class="bloque-titulo">Mapa de Circuitos</h3>
           <div id="mapa-contenedor" class="mapa-contenedor">
-            <!-- Silueta esquemática de Cuba trazada a mano alzada desde un bbox
-                 lon/lat (ver BBOX_CUBA en app.js); sin assets de terceros. -->
-            <svg class="mapa-svg" viewBox="0 0 1100 370" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="mapaGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#0e3a4d"></stop>
-                  <stop offset="1" stop-color="#0b2536"></stop>
-                </linearGradient>
-              </defs>
-              <path class="cuba-path" fill="url(#mapaGrad)" stroke="#2dd4bf" stroke-width="3" stroke-linejoin="round"
-                d="M5,163 L70,155 L140,135 L210,105 L250,40 L263,37 L320,45 L400,35 L460,55 L510,85 L560,95 L600,115 L670,130 L730,160 L790,205 L840,230 L890,240 L910,220 L1050,315 L1085,325 L1040,350 L970,345 L900,353 L840,325 L780,295 L740,265 L700,290 L640,240 L600,170 L540,150 L490,135 L410,145 L370,100 L310,75 L260,65 L200,90 L140,135 L80,155 Z"></path>
-              <ellipse cx="215" cy="185" rx="20" ry="11" fill="url(#mapaGrad)" stroke="#2dd4bf" stroke-width="2"
-                transform="rotate(-18 215 185)"></ellipse>
-            </svg>
+            <!-- Mapa de Cuba por provincias (imagen aportada por el dueño,
+                 fondo eliminado): recorte al contenido; bbox en app.js. -->
+            <img class="mapa-img" src="assets/mapa_cuba.png" alt="Mapa de Cuba por provincias">
             <div id="pines-mapa"></div>
           </div>
           <p class="leyenda-mapa">

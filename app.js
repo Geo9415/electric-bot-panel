@@ -95,10 +95,10 @@
     MV: "MV · Montes Verdes"
   };
 
-  /* Silueta esquemática (path en index.html) trazada a mano alzada desde
-   * este bbox lon/lat; misma proyección equirectangular para los pines.
-   * viewBox del SVG: 1100×370 = 100 unidades por grado (11° × 3,7°). */
-  var BBOX_CUBA = { minLon: -85, maxLon: -74, minLat: 19.8, maxLat: 23.5 };
+  /* assets/mapa_cuba.png está recortado a su contenido: el marco de la
+   * imagen equivale a este bbox geográfico de la isla (misma proyección
+   * equirectangular para los pines). */
+  var BBOX_CUBA = { minLon: -84.95, maxLon: -74.13, minLat: 19.95, maxLat: 23.3 };
   var PINES = {
     A800: { lat: 23.11, lon: -82.37, etiqueta: "A800", provincia: "La Habana" },
     C50: { lat: 21.93, lon: -79.44, etiqueta: "C50", provincia: "Sancti Spíritus / La Sierpe" },

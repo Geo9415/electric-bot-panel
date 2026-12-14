@@ -294,7 +294,7 @@ body {
 
 .mapa-contenedor {
   position: relative;
-  aspect-ratio: 1100 / 370;
+  aspect-ratio: 1279 / 448;
   border-radius: 0.75rem;
   overflow: hidden;
   background:
@@ -303,7 +303,7 @@ body {
     #07111d;
   border: 1px solid #123043;
 }
-.mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mapa-img { width: 100%; height: auto; display: block; }
 #pines-mapa { position: absolute; inset: 0; }
 
 .pin {
