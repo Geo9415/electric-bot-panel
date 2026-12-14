@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-14T09:51:04.042492+00:00",
+  "generado_en": "2026-12-14T09:51:56.641348+00:00",
   "fuente": "Electric_bot · VPS",
   "canales": [
     {
@@ -13,8 +13,8 @@
           "desde": "2026-12-13T21:29:00+00:00",
           "duracion_min": 742,
           "ultimas_24h": {
-            "con_luz_min": 268,
-            "sin_luz_min": 1172
+            "con_luz_min": 267,
+            "sin_luz_min": 1173
           },
           "ultimos_eventos": [
             {
@@ -62,8 +62,8 @@
           "desde": "2026-12-13T13:15:00+00:00",
           "duracion_min": 1236,
           "ultimas_24h": {
-            "con_luz_min": 204,
-            "sin_luz_min": 1236
+            "con_luz_min": 203,
+            "sin_luz_min": 1237
           },
           "ultimos_eventos": [
             {
@@ -103,7 +103,7 @@
           "nombre": "La Sierpe (línea 1675)",
           "estado": "con_luz",
           "desde": "2026-11-26T20:18:22+00:00",
-          "duracion_min": 25292,
+          "duracion_min": 25293,
           "ultimas_24h": {
             "con_luz_min": 1440,
             "sin_luz_min": 0
@@ -146,7 +146,7 @@
           "nombre": "Montes Verdes",
           "estado": "sin_luz",
           "desde": "2026-12-12T10:03:37+00:00",
-          "duracion_min": 2867,
+          "duracion_min": 2868,
           "ultimas_24h": {
             "con_luz_min": 0,
             "sin_luz_min": 1440
