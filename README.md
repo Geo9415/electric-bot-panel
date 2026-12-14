@@ -1,0 +1,131 @@
+# Electric_bot — Panel (Telegram Web App)
+
+Panel web del estado eléctrico que vigila **Electric_bot**: por canal
+(La Habana, Sancti Spíritus, Granma) y circuito, muestra si hay luz,
+desde cuándo, el balance de las últimas 24 h y los últimos eventos.
+
+Está pensado para abrirse **desde Telegram** como Web App (botón de
+menú del bot), pero también funciona en un navegador normal. Sin
+frameworks ni build step: HTML/CSS/JS vanilla, listo para **GitHub
+Pages** (repo público `Geo9415/electric-bot-panel`).
+
+## Archivos
+
+| Archivo | Qué es |
+|---|---|
+| `index.html` | Página del panel (carga el script de Telegram). |
+| `style.css` | Estilos; usa las variables `--tg-theme-*` de Telegram con fallback claro/oscuro. |
+| `app.js` | Lee `data.json` sin caché, pinta tarjetas por circuito y estados de carga/error. |
+| `exportar_panel.py` | Exportador (solo stdlib) que genera `data.json` desde las bases del bot. |
+| `data.json` | Foto del estado, generada por el exportador. Se commitea: GitHub Pages lo sirve tal cual. |
+
+## Cómo se genera `data.json`
+
+En el VPS, junto a Electric_bot, hay un clon de este repo. Un cron
+periódico ejecuta el exportador contra las bases del bot y publica el
+resultado:
+
+```bash
+cd ~/electric-bot-panel
+python3 exportar_panel.py \
+  --db-dir ~/electric_bot/db \
+  --config-dir ~/electric_bot/config \
+  --salida data.json
+git add data.json
+git commit -m "Datos del panel: $(date -u +%FT%TZ)" && git push
+```
+
+`exportar_panel.py` es **solo lectura** sobre SQLite (`mode=ro`): abre
+`canal_<clave>.db` de cada canal, lee la tabla `eventos` y escribe
+`data.json` de forma atómica (temporal + `os.replace`), así una
+lectura del panel nunca ve un JSON a medias. No importa ningún módulo
+de Electric_bot.
+
+- `--simular`: imprime el JSON por stdout sin escribir nada.
+- Circuitos y nombres salen de `config/*.json` (`clave`, `nombre`,
+  `senales[].clave/nombre`); sin config, usa los de reserva:
+  habana → A800, sierpe → C50/L1675, une → MV.
+- Estado: el tipo del último evento (`CORTE` → `sin_luz`,
+  `RESTABLECIMIENTO` → `con_luz`, sin eventos → `desconocido`);
+  `duracion_min` = minutos desde ese evento hasta el momento de la
+  exportación.
+- `ultimas_24h`: solapa los intervalos `CORTE→RESTABLECIMIENTO` con
+  las últimas 24 h; `null` si no hay eventos (o ningún corte: el
+  tiempo previo al primer corte es desconocido y no se inventa).
+
+### Contrato de datos
+
+```json
+{
+  "generado_en": "<ISO8601 UTC>",
+  "fuente": "Electric_bot · VPS",
+  "canales": [
+    {"clave": "habana", "nombre": "La Habana", "circuitos": [
+      {"clave": "A800", "nombre": "Circuito A800",
+       "estado": "sin_luz",
+       "desde": "<ISO8601 UTC>",
+       "duracion_min": 123,
+       "ultimas_24h": {"con_luz_min": 1100, "sin_luz_min": 340},
+       "ultimos_eventos": [
+         {"tipo": "CORTE", "momento": "<ISO8601 UTC>",
+          "duracion_min": null, "origen": "canal"}
+       ]}
+    ]}
+  ]
+}
+```
+
+## Actualización automática en el VPS (cron + git)
+
+El flujo completo, con un clon SSH (clave del servidor) o token:
+
+```bash
+# Una sola vez: clonar el panel en el VPS y activar Pages en GitHub
+# (Settings → Pages → rama main, raíz). El repo es público.
+git clone git@github.com:Geo9415/electric-bot-panel.git ~/electric-bot-panel
+
+# Cron cada 10 minutos (crontab -e), sin solapes gracias a flock:
+*/10 * * * * flock -n /tmp/panel.lock sh -c 'cd ~/electric-bot-panel && python3 exportar_panel.py --db-dir ~/electric_bot/db --config-dir ~/electric_bot/config --salida data.json && git add data.json && git commit -m "Datos del panel" && git push --quiet'
+```
+
+Notas de seguridad:
+
+- **Ningún secreto va al repo.** La clave SSH (o el token) vive solo
+  en el VPS, fuera del repo: clave ed25519 en `~/.ssh` del usuario
+  `geo` (preferido), o credencial HTTPS en `~/.git-credentials`
+  con permisos `600`. Nunca se escribe en scripts versionados ni en
+  el `crontab` si se comparte.
+- Si no hubo cambios en el minuto del cron (mismo minuto de
+  generación), `git commit` no falla el flujo de forma visible;
+  el `&&` simplemente no publica nada nuevo ese ciclo.
+- GitHub Pages puede tardar ~1 min en reflejar el push nuevo; el
+  panel pide `data.json` con `cache: "no-store"` y `?t=<timestamp>`,
+  así que en cuanto Pages sirva la versión nueva, se ve.
+
+## Abrirlo desde Telegram (botón de menú)
+
+1. Habla con **@BotFather** → `/mybots` → elige el bot de
+   Electric_bot → **Bot Settings** → **Menu Button** →
+   *Configure menu button*.
+2. Pega la URL pública del panel:
+   `https://geo9415.github.io/electric-bot-panel/`
+   (y un texto opcional, p. ej. «⚡ Estado eléctrico»).
+3. Desde el chat con el bot, el botón de menú abre la Web App.
+   El dueño puede además fijar el enlace donde prefiera.
+
+Fuera de Telegram, la misma URL se abre en el navegador: el panel
+detecta que no hay `Telegram.WebApp` y usa los colores de reserva
+de `style.css`.
+
+## Desarrollo local
+
+```bash
+python3 exportar_panel.py --simular   # ver el JSON sin escribir
+python3 -m http.server 8000           # abrir http://localhost:8000
+```
+
+Para probar contra unas bases concretas (p. ej. una copia):
+
+```bash
+python3 exportar_panel.py --db-dir /ruta/db --config-dir /ruta/config
+```

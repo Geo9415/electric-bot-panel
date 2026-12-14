@@ -1,0 +1,223 @@
+/* Electric_bot panel — móvil primero, sin frameworks.
+   Colores: themeParams de Telegram (--tg-theme-*) con fallback para
+   navegador normal (claro/oscuro según el sistema). */
+
+:root {
+  --panel-fondo: #f4f4f5;
+  --panel-texto: #171717;
+  --panel-tenue: #6b7280;
+  --panel-tarjeta: #ffffff;
+  --panel-borde: #e4e4e7;
+  --panel-acento: #2563eb;
+  --panel-acento-texto: #ffffff;
+  --panel-error-fondo: #fef2f2;
+  --panel-error-texto: #b91c1c;
+  --panel-error-borde: #fecaca;
+  --ok-fondo: #dcfce7;
+  --ok-texto: #166534;
+  --mal-fondo: #fee2e2;
+  --mal-texto: #991b1b;
+  --desconocido-fondo: #e5e7eb;
+  --desconocido-texto: #374151;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel-fondo: #18181b;
+    --panel-texto: #f4f4f5;
+    --panel-tenue: #a1a1aa;
+    --panel-tarjeta: #27272a;
+    --panel-borde: #3f3f46;
+    --panel-acento: #3b82f6;
+    --panel-error-fondo: #450a0a;
+    --panel-error-texto: #fecaca;
+    --panel-error-borde: #7f1d1d;
+    --ok-fondo: #14532d;
+    --ok-texto: #bbf7d0;
+    --mal-fondo: #7f1d1d;
+    --mal-texto: #fecaca;
+    --desconocido-fondo: #3f3f46;
+    --desconocido-texto: #e4e4e7;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tg-theme-bg-color, var(--panel-fondo));
+  color: var(--tg-theme-text-color, var(--panel-texto));
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* Contenedores cuando se abre fuera de Telegram (sin las clases del host) */
+.oc-muted { color: var(--tg-theme-hint-color, var(--panel-tenue)); }
+
+.oc-button {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 1px solid transparent;
+  background: var(--tg-theme-button-color, var(--panel-acento));
+  color: var(--tg-theme-button-text-color, var(--panel-acento-texto));
+}
+
+.oc-button[data-variant="outline"] {
+  background: transparent;
+  color: var(--tg-theme-text-color, var(--panel-acento));
+  border-color: var(--panel-borde);
+}
+
+.oc-button:disabled { opacity: 0.55; cursor: default; }
+
+.oc-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.oc-segmented button {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--panel-borde);
+  background: var(--tg-theme-secondary-bg-color, var(--panel-tarjeta));
+  color: var(--tg-theme-text-color, var(--panel-texto));
+}
+
+.oc-segmented button[aria-pressed="true"] {
+  background: var(--tg-theme-button-color, var(--panel-acento));
+  color: var(--tg-theme-button-text-color, var(--panel-acento-texto));
+  border-color: transparent;
+}
+
+/* Cabecera */
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 0.5rem;
+}
+
+.cabecera h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.cabecera p { margin: 0.15rem 0 0; }
+
+.selector-canal {
+  max-width: 44rem;
+  margin: 0.5rem auto 0;
+  padding: 0 1rem;
+}
+
+.estado-carga {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 0 1rem;
+}
+
+.error-caja {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 1rem;
+  border: 1px solid var(--tg-theme-hint-color, var(--panel-error-borde));
+  border-radius: 0.75rem;
+  background: var(--panel-error-fondo);
+  color: var(--panel-error-texto);
+}
+
+.error-caja p { margin-top: 0; }
+
+/* Tarjetas de circuito */
+
+.circuitos {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.tarjeta {
+  background: var(--tg-theme-secondary-bg-color, var(--panel-tarjeta));
+  color: var(--tg-theme-text-color, var(--panel-texto));
+  border: 1px solid var(--panel-borde);
+  border-radius: 0.9rem;
+  padding: 1rem;
+}
+
+.tarjeta h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.4rem;
+}
+
+.estado-badge {
+  display: inline-block;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  margin-bottom: 0.55rem;
+}
+
+.estado-badge.con_luz {
+  background: var(--ok-fondo);
+  color: var(--ok-texto);
+}
+
+.estado-badge.sin_luz {
+  background: var(--mal-fondo);
+  color: var(--mal-texto);
+}
+
+.estado-badge.desconocido {
+  background: var(--desconocido-fondo);
+  color: var(--desconocido-texto);
+}
+
+.tarjeta p { margin: 0.3rem 0; }
+
+.tarjeta .etiqueta {
+  color: var(--tg-theme-hint-color, var(--panel-tenue));
+}
+
+.eventos {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0 0;
+  border-top: 1px solid var(--panel-borde);
+}
+
+.eventos li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  padding: 0.3rem 0;
+  font-size: 0.92rem;
+}
+
+.eventos .tipo-corte { font-weight: 600; }
+.eventos .origen {
+  color: var(--tg-theme-hint-color, var(--panel-tenue));
+  font-size: 0.82rem;
+}
+
+.pie {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 1rem 1.5rem;
+  font-size: 0.85rem;
+}
+
+[hidden] { display: none !important; }

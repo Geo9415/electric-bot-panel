@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electric_bot — Estado eléctrico</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-texto">
+      <h1>Estado eléctrico</h1>
+      <p id="actualizado" class="oc-muted">Cargando datos…</p>
+    </div>
+    <button id="btn-recargar" type="button" class="oc-button" data-variant="outline">↻ Recargar</button>
+  </header>
+
+  <nav id="selector-canal" class="oc-segmented selector-canal" aria-label="Canal"></nav>
+
+  <p id="estado-carga" class="oc-muted estado-carga">Cargando…</p>
+
+  <div id="error-caja" class="error-caja" hidden>
+    <p id="error-texto" role="alert"></p>
+    <button id="btn-reintentar" type="button" class="oc-button">Reintentar</button>
+  </div>
+
+  <main id="circuitos" class="circuitos" aria-live="polite"></main>
+
+  <footer class="pie oc-muted">
+    <span id="fuente">Electric_bot · VPS</span>
+  </footer>
+</body>
+</html>

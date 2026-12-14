@@ -1,0 +1,190 @@
+{
+  "generado_en": "2026-12-14T09:51:04.042492+00:00",
+  "fuente": "Electric_bot · VPS",
+  "canales": [
+    {
+      "clave": "habana",
+      "nombre": "La Habana",
+      "circuitos": [
+        {
+          "clave": "A800",
+          "nombre": "A800 — Repartos Mazorra y Panamérica",
+          "estado": "sin_luz",
+          "desde": "2026-12-13T21:29:00+00:00",
+          "duracion_min": 742,
+          "ultimas_24h": {
+            "con_luz_min": 268,
+            "sin_luz_min": 1172
+          },
+          "ultimos_eventos": [
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-13T21:29:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-13T19:18:00+00:00",
+              "duracion_min": 430,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-13T12:08:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-13T05:24:00+00:00",
+              "duracion_min": 549,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-12T20:15:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "sierpe",
+      "nombre": "Sancti Spíritus",
+      "circuitos": [
+        {
+          "clave": "C50",
+          "nombre": "La Sierpe (circuito 50)",
+          "estado": "sin_luz",
+          "desde": "2026-12-13T13:15:00+00:00",
+          "duracion_min": 1236,
+          "ultimas_24h": {
+            "con_luz_min": 204,
+            "sin_luz_min": 1236
+          },
+          "ultimos_eventos": [
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-13T13:15:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-12T01:00:00+00:00",
+              "duracion_min": 1260,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-11T04:00:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-11T01:06:00+00:00",
+              "duracion_min": 1984,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-09T16:02:00+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            }
+          ]
+        },
+        {
+          "clave": "L1675",
+          "nombre": "La Sierpe (línea 1675)",
+          "estado": "con_luz",
+          "desde": "2026-11-26T20:18:22+00:00",
+          "duracion_min": 25292,
+          "ultimas_24h": {
+            "con_luz_min": 1440,
+            "sin_luz_min": 0
+          },
+          "ultimos_eventos": [
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-11-26T20:18:22+00:00",
+              "duracion_min": 105603,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-09-14T12:15:11+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-09-13T18:43:25+00:00",
+              "duracion_min": 6112,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-09-09T12:50:49+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "une",
+      "nombre": "Granma",
+      "circuitos": [
+        {
+          "clave": "MV",
+          "nombre": "Montes Verdes",
+          "estado": "sin_luz",
+          "desde": "2026-12-12T10:03:37+00:00",
+          "duracion_min": 2867,
+          "ultimas_24h": {
+            "con_luz_min": 0,
+            "sin_luz_min": 1440
+          },
+          "ultimos_eventos": [
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-12T10:03:37+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-12T07:31:56+00:00",
+              "duracion_min": 4836,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-08T22:55:18+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            },
+            {
+              "tipo": "RESTABLECIMIENTO",
+              "momento": "2026-12-07T05:03:24+00:00",
+              "duracion_min": 1240,
+              "origen": "canal"
+            },
+            {
+              "tipo": "CORTE",
+              "momento": "2026-12-06T08:22:55+00:00",
+              "duracion_min": null,
+              "origen": "canal"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
