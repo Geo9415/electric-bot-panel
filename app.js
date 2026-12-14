@@ -642,7 +642,8 @@
         }
       },
       legend: {
-        textStyle: { color: textoTema() },
+        type: "scroll",
+        textStyle: { color: textoTema(), fontSize: 11 },
         data: carriles.map(function (carril) { return carril.nombreCorto; })
       },
       grid: { left: 8, right: 12, top: 34, bottom: 4, containLabel: true },
