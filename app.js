@@ -95,6 +95,59 @@
     MV: "MV · Montes Verdes"
   };
 
+  /* Color estable por circuito (gráfico de carriles y sparklines).
+   * El fusionado «La Sierpe» usa la clave principal C50: violeta. */
+  var CIRCUIT_COLORS = {
+    A800: "#38bdf8",
+    C50: "#a78bfa",
+    MV: "#fbbf24"
+  };
+  /* Reserva cíclica para cualquier clave futura: se elige por hash
+   * estable de la clave, así el carril y el sparkline coinciden
+   * siempre sin llevar estado entre pintados. */
+  var COLORES_RESERVA_CIRCUITO = [
+    "#94a3b8", "#34d399", "#f472b6", "#60a5fa", "#fb923c", "#2dd4bf"
+  ];
+
+  function colorDeCircuito(clave) {
+    if (CIRCUIT_COLORS[clave]) return CIRCUIT_COLORS[clave];
+    var texto = String(clave || "");
+    var suma = 0;
+    for (var i = 0; i < texto.length; i++) {
+      suma = (suma * 31 + texto.charCodeAt(i)) >>> 0;
+    }
+    return COLORES_RESERVA_CIRCUITO[suma % COLORES_RESERVA_CIRCUITO.length];
+  }
+
+  /* Nombre corto del carril/leyenda: el fusionado de La Sierpe trae
+   * clave C50 pero nombre «La Sierpe» (nombre_unificado del JSON);
+   * ese es su rótulo corto. El resto usa su clave (A800, MV, …). */
+  function nombreCortoCircuito(circuito) {
+    var clave = String((circuito && circuito.clave) || "");
+    if (clave === "C50" && circuito && circuito.nombre === "La Sierpe") {
+      return "La Sierpe";
+    }
+    return clave;
+  }
+
+  /* Solo para el tooltip de ECharts (que inserta HTML): el rótulo y
+   * la hora vienen del JSON; el color es de la paleta constante. */
+  function escaparHtml(texto) {
+    return String(texto).replace(/[&<>"']/g, function (c) {
+      var mapa = {
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      };
+      return mapa[c];
+    });
+  }
+
+  function colorConOpacidad(hex, alfa) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return "rgba(" + r + "," + g + "," + b + "," + alfa + ")";
+  }
+
   /* assets/mapa_cuba.png está recortado a su contenido: el marco de la
    * imagen equivale a este bbox geográfico de la isla (misma proyección
    * equirectangular para los pines). */
@@ -429,40 +482,64 @@
 
   /* ---------- Dashboard: historial (ECharts, step) ---------- */
 
-  /* Sin filtro: la serie global del JSON. Con filtro: suma de las
-   * «serie_7d» POR CIRCUITO de los visibles, alineadas por instante
-   * (nunca la global, que cuenta circuitos no suscritos). */
-  function serieParaHistorial() {
-    if (!filtroAplicado) {
-      return (datos && Array.isArray(datos.series_7d)) ? datos.series_7d : [];
-    }
-    var porTiempo = {};
-    var orden = [];
+  /* Carriles del gráfico principal: UN carril por circuito VISIBLE
+   * (listaCircuitos ya respeta el filtro por suscripción, con o sin
+   * identidad), con su color estable y su «serie_7d» por circuito
+   * alineada por instante. La serie global «series_7d» del JSON ya no
+   * se usa aquí (sigue en el contrato por compatibilidad). */
+  function carrilesDelHistorial() {
+    var porCircuito = [];
+    var vistos = {};
+    var tiempos = [];
     listaCircuitos().forEach(function (item) {
-      var serieCircuito = item.circuito.serie_7d;
-      if (!Array.isArray(serieCircuito)) return;
+      var mapa = {};
+      var tienePuntos = false;
+      var serieCircuito = Array.isArray(item.circuito.serie_7d)
+        ? item.circuito.serie_7d : [];
       serieCircuito.forEach(function (punto) {
         if (!punto || typeof punto.t !== "string") return;
-        if (!porTiempo[punto.t]) {
-          porTiempo[punto.t] = {
-            t: punto.t, en_servicio: 0, con_apagon: 0, desconocido: 0
-          };
-          orden.push(punto.t);
+        tienePuntos = true;
+        mapa[punto.t] = (punto.estado === "sin_luz" ||
+          punto.estado === "con_luz") ? punto.estado : "desconocido";
+        if (!vistos[punto.t]) {
+          vistos[punto.t] = true;
+          tiempos.push(punto.t);
         }
-        var destino = punto.estado === "con_luz" ? "en_servicio"
-          : punto.estado === "sin_luz" ? "con_apagon" : "desconocido";
-        porTiempo[punto.t][destino] += 1;
+      });
+      /* JSON viejo sin «serie_7d» (o serie vacía): se omite el
+       * carril de ese circuito sin romper el gráfico ni la página. */
+      if (!tienePuntos) return;
+      porCircuito.push({
+        circuito: item.circuito,
+        nombreCorto: nombreCortoCircuito(item.circuito),
+        color: colorDeCircuito(item.circuito.clave),
+        mapa: mapa
       });
     });
-    orden.sort();
-    return orden.map(function (t) { return porTiempo[t]; });
+    tiempos.sort();
+    return { tiempos: tiempos, carriles: porCircuito };
+  }
+
+  /* Tramos de apagón (índices inclusivos) para las bandas de color. */
+  function tramosApagon(estados) {
+    var tramos = [];
+    var inicio = null;
+    estados.forEach(function (estado, idx) {
+      if (estado === "sin_luz" && inicio === null) inicio = idx;
+      if (estado !== "sin_luz" && inicio !== null) {
+        tramos.push([inicio, idx - 1]);
+        inicio = null;
+      }
+    });
+    if (inicio !== null) tramos.push([inicio, estados.length - 1]);
+    return tramos;
   }
 
   function pintarHistorial() {
     var contenedor = el("historial-chart");
     var fallback = el("historial-fallback");
-    var serie = serieParaHistorial();
-    if (!hayECharts() || serie.length === 0) {
+    var datosCarriles = carrilesDelHistorial();
+    if (!hayECharts() || datosCarriles.tiempos.length === 0) {
       fallback.hidden = false;
       contenedor.hidden = true;
       return;
@@ -470,14 +547,68 @@
     fallback.hidden = true;
     contenedor.hidden = false;
 
-    var puntos = rangoHistorial === "24h" ? serie.slice(-48)
-      : rangoHistorial === "48h" ? serie.slice(-96)
-      : serie;
-    var etapas = puntos.map(function (p) {
-      var f = parseFecha(p.t);
-      return f ? horaLocal(f) : String(p.t || "");
+    var tiempos = rangoHistorial === "24h" ? datosCarriles.tiempos.slice(-48)
+      : rangoHistorial === "48h" ? datosCarriles.tiempos.slice(-96)
+      : datosCarriles.tiempos;
+    var etapas = tiempos.map(function (t) {
+      var f = parseFecha(t);
+      return f ? horaLocal(f) : String(t || "");
     });
-    var totalCircuitos = listaCircuitos().length;
+    var carriles = datosCarriles.carriles.map(function (carril) {
+      return {
+        nombreCorto: carril.nombreCorto,
+        color: carril.color,
+        estados: tiempos.map(function (t) {
+          return carril.mapa[t] || "desconocido";
+        })
+      };
+    });
+    var n = carriles.length;
+    contenedor.style.height = (5.2 + n * 3.4).toFixed(1) + "rem";
+
+    var series = carriles.map(function (carril, carrilIdx) {
+      /* Una serie por carril, escalón sin suavizar: con luz, línea
+       * tenue del color cerca de la base del carril (idx − 0,32);
+       * en apagón, la línea sube dentro del carril y el corte se lee
+       * como banda rellena intensa a todo lo ancho del carril
+       * (markArea acotada a idx ± 0,5: el areaStyle de una línea
+       * rellenaría hasta el eje inferior y se solaparía con los
+       * carriles de abajo). Desconocido = hueco (null). */
+      var bandas = tramosApagon(carril.estados).map(function (tramo) {
+        var fin = tramo[1] + 1 < etapas.length ? tramo[1] + 1 : tramo[1];
+        return [{
+          xAxis: etapas[tramo[0]], yAxis: carrilIdx - 0.5
+        }, {
+          xAxis: etapas[fin], yAxis: carrilIdx + 0.5
+        }];
+      });
+      var serie = {
+        name: carril.nombreCorto,
+        type: "line",
+        step: "end",          /* función escalón: sin suavizado cosmético */
+        smooth: false,
+        showSymbol: false,
+        connectNulls: false,  /* desconocido = hueco, sin conectar */
+        data: carril.estados.map(function (estado) {
+          if (estado === "desconocido") return null;
+          return carrilIdx + (estado === "sin_luz" ? 0.32 : -0.32);
+        }),
+        lineStyle: { color: carril.color, width: 2, opacity: 0.45 },
+        itemStyle: { color: carril.color }
+      };
+      if (bandas.length) {
+        serie.markArea = {
+          silent: true,
+          label: { show: false },
+          itemStyle: {
+            color: colorConOpacidad(carril.color, 0.5),
+            borderWidth: 0
+          },
+          data: bandas
+        };
+      }
+      return serie;
+    });
 
     if (!historialChart) historialChart = window.echarts.init(contenedor);
     historialChart.setOption({
@@ -487,14 +618,24 @@
         trigger: "axis",
         axisPointer: { type: "line" },
         formatter: function (params) {
-          var lineas = [params.length ? params[0].name : ""];
-          params.forEach(function (p) {
-            lineas.push(p.marker + " " + p.seriesName + ": " + p.value);
+          if (!params.length || params[0].dataIndex == null) return "";
+          var idx = params[0].dataIndex;
+          var lineas = [escaparHtml(params[0].name || "")];
+          carriles.forEach(function (carril) {
+            var estado = carril.estados[idx];
+            var texto = estado === "sin_luz" ? "Sin luz"
+              : estado === "con_luz" ? "Con luz" : "Desconocido";
+            lineas.push(
+              '<span style="display:inline-block;border-radius:50%;width:10px;height:10px;background:' +
+              carril.color + ';"></span> ' + escaparHtml(carril.nombreCorto) + ": " + texto);
           });
-          return lineas.join("\n");
+          return lineas.join("<br>");
         }
       },
-      legend: { textStyle: { color: textoTema() }, data: ["En servicio", "Con apagón"] },
+      legend: {
+        textStyle: { color: textoTema() },
+        data: carriles.map(function (carril) { return carril.nombreCorto; })
+      },
       grid: { left: 8, right: 12, top: 34, bottom: 4, containLabel: true },
       xAxis: {
         type: "category",
@@ -504,33 +645,19 @@
       },
       yAxis: {
         type: "value",
-        min: 0,
-        max: totalCircuitos > 0 ? totalCircuitos : undefined,
+        min: -0.5,
+        max: n - 0.5,
         interval: 1,
-        axisLabel: { color: textoTema() },
+        axisLabel: {
+          color: textoTema(),
+          formatter: function (valor) {
+            var carril = carriles[Math.round(valor)];
+            return carril ? carril.nombreCorto : "";
+          }
+        },
         splitLine: { lineStyle: { color: "rgba(148,163,184,0.25)" } }
       },
-      series: [{
-        name: "En servicio",
-        type: "line",
-        step: "end",          /* función escalón: sin suavizado cosmético */
-        smooth: false,
-        showSymbol: false,
-        data: puntos.map(function (p) { return esNumero(p.en_servicio) ? p.en_servicio : 0; }),
-        lineStyle: { color: "#22c55e", width: 2 },
-        itemStyle: { color: "#22c55e" },
-        areaStyle: { color: "rgba(34,197,94,0.35)" }
-      }, {
-        name: "Con apagón",
-        type: "line",
-        step: "end",          /* función escalón: sin suavizado cosmético */
-        smooth: false,
-        showSymbol: false,
-        data: puntos.map(function (p) { return esNumero(p.con_apagon) ? p.con_apagon : 0; }),
-        lineStyle: { color: "#ef4444", width: 2 },
-        itemStyle: { color: "#ef4444" },
-        areaStyle: { color: "rgba(239,68,68,0.35)" }
-      }]
+      series: series
     }, true);
     try { historialChart.resize(); } catch (e) { /* noop */ }
   }
@@ -587,8 +714,10 @@
         return; /* se queda el fallback de texto */
       }
       if (!contenedor.offsetWidth && !contenedor.offsetHeight) return;
-      var color = circuito.estado === "sin_luz" ? "#ef4444"
-        : circuito.estado === "con_luz" ? "#22c55e" : "#9ca3af";
+      /* Identidad consistente con el gráfico principal: siempre el
+       * color del circuito; el área va más intensa si ahora sin luz. */
+      var color = colorDeCircuito(circuito.clave);
+      var opacidadArea = circuito.estado === "sin_luz" ? 0.55 : 0.3;
       var chart = window.echarts.init(contenedor);
       chart.setOption({
         animation: false,
@@ -611,7 +740,7 @@
           data: circuito.serie_24h.map(function (v) { return esNumero(v) ? v : 0; }),
           lineStyle: { color: color, width: 1.5 },
           itemStyle: { color: color },
-          areaStyle: { color: color, opacity: 0.3 }
+          areaStyle: { color: color, opacity: opacidadArea }
         }]
       });
       sparkCharts[circuito.clave] = chart;

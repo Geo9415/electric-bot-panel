@@ -15,8 +15,9 @@ Interfaz v2 (dashboard): en escritorio, sidebar con logo
 (`assets/logo.png`, opcional: si falta, se oculta sin romper el
 layout), navegación a Dashboard y a cada circuito y estado «En línea»;
 en móvil (Telegram), cabecera compacta y navegación inferior fija.
-Vistas simples sin router: Dashboard (KPIs, Historial de Estados con
-step y rangos 24h/48h/7d, Mapa de Circuitos con silueta esquemática de
+Vistas simples sin router: Dashboard (KPIs, «Estado de cada circuito»
+—un carril por circuito visible con su color, step y rangos
+24h/48h/7d—, Mapa de Circuitos con silueta esquemática de
 Cuba trazada a mano alzada desde el bbox lon/lat declarado en
 `app.js` —sin assets de terceros— y tarjetas con sparkline) y Detalle
 por circuito (barra segmentada de 24 h, minutos sin luz por día,
@@ -76,8 +77,17 @@ de Electric_bot.
   10, y a nivel global `series_7d` (336 puntos cada 30 min durante 7
   días `{t, en_servicio, con_apagon, desconocido}`; el estado de cada
   circuito en t es su último evento ≤ t y la suma por punto es el nº
-  de circuitos). El historial se dibuja como función escalón
-  (`step: "end"` en ECharts), sin suavizado.
+  de circuitos). El gráfico principal dibuja un carril por circuito
+  **visible** con su color estable (`CIRCUIT_COLORS` en `app.js`:
+  A800 azul, C50 violeta —el fusionado Sierpe usa la clave principal y
+  se rotula «La Sierpe»—, MV ámbar, paleta de reserva cíclica por hash
+  de la clave para claves futuras), función escalón (`step: "end"`):
+  línea tenue cerca de la base de su carril con luz, banda intensa de
+  color a todo el ancho del carril durante el apagón y
+  hueco (`null`) en desconocido; ya no usa la serie global agregada
+  (que queda en el JSON por compatibilidad). Los sparklines de las
+  tarjetas usan el color del circuito (área más intensa en apagón
+  actual) sobre `serie_24h`.
 - Fusión de señales: si `config/<canal>.json` trae `"unificar": true`
   y `"nombre_unificado"`, todas sus señales se exportan como UN solo
   circuito (clave de la primera señal, nombre unificado). Su estado e
@@ -95,8 +105,8 @@ de Electric_bot.
   queda suscrito a todos los circuitos). Sin `bot.db`, `{}`.
 - El frontend, abierto desde Telegram, calcula el mismo sha256 de su
   user_id y, si tiene entrada, muestra **solo** sus circuitos (KPIs,
-  navegación, tarjetas, mapa e historial por suma de `serie_7d` de
-  los visibles); sin identidad muestra todo con una nota al pie, y
+  navegación, tarjetas, mapa e historial en carriles por circuito
+  con la `serie_7d` de los visibles); sin identidad muestra todo con una nota al pie, y
   sin suscripciones muestra el estado vacío. Es un filtro de
   **presentación**: `data.json` sigue siendo público y completo
   (incluye `suscripciones` hasheadas, nunca user_id en claro).

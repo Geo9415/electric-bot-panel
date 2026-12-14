@@ -101,16 +101,16 @@
 
         <section class="bloque" aria-labelledby="historial-titulo">
           <div class="bloque-cabecera">
-            <h3 id="historial-titulo" class="bloque-titulo">Historial de Estados</h3>
+            <h3 id="historial-titulo" class="bloque-titulo">Estado de cada circuito</h3>
             <div class="oc-segmented" role="group" aria-label="Rango del historial">
               <button type="button" data-rango="24h" aria-pressed="false">24h</button>
               <button type="button" data-rango="48h" aria-pressed="false">48h</button>
               <button type="button" data-rango="7d" aria-pressed="true">7d</button>
             </div>
           </div>
-          <div id="historial-chart" class="historial-chart" aria-label="Gráfico de circuitos en servicio y con apagón"></div>
+          <div id="historial-chart" class="historial-chart" aria-label="Gráfico de estado por circuito, un carril por circuito"></div>
           <p id="historial-fallback" class="oc-muted" hidden>Sin gráfico disponible ahora: consulta el estado por circuito más abajo.</p>
-          <p class="oc-muted nota-grafico">El estado es una función escalón: se mantiene hasta el siguiente evento de cada circuito (sin suavizado).</p>
+          <p class="oc-muted nota-grafico">Cada carril es un circuito; el escalón marca el corte o restablecimiento.</p>
         </section>
 
         <section class="bloque" aria-labelledby="mapa-titulo">
