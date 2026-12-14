@@ -64,6 +64,30 @@
 
   var ICONO_CANAL = { habana: "building-2", sierpe: "church", une: "mountain" };
 
+  var FOTO_CANAL = {
+    habana: "assets/habana.jpg",
+    sierpe: "assets/sierpe.jpg",
+    une: "assets/granma.jpg"
+  };
+
+  /* Tile de canal: gradiente+icono de fondo; la foto lo cubre si carga. */
+  function rellenarTile(tile, claveCanal) {
+    var conocida = ["habana", "sierpe", "une"].indexOf(claveCanal) >= 0;
+    tile.className = conocida
+      ? "tile-canal tile-" + claveCanal : "tile-canal tile-defecto";
+    tile.appendChild(icono(ICONO_CANAL[claveCanal] || "zap", "icono"));
+    var foto = FOTO_CANAL[claveCanal];
+    if (foto) {
+      var img = document.createElement("img");
+      img.className = "tile-foto";
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = function () { img.remove(); };
+      img.src = foto;
+      tile.appendChild(img);
+    }
+  }
+
   var ETIQUETA_NAV = {
     A800: "A800 · La Habana",
     C50: "C50 · La Sierpe",
@@ -492,10 +516,8 @@
     var tarjeta = crear("article", "tarjeta tarjeta-circuito " + claseEstado);
 
     var cabecera = crear("div", "tarjeta-cabecera");
-    var claseTile = ["habana", "sierpe", "une"].indexOf(canal.clave) >= 0
-      ? "tile-canal tile-" + canal.clave : "tile-canal tile-defecto";
-    var tile = crear("div", claseTile);
-    tile.appendChild(icono(ICONO_CANAL[canal.clave] || "zap", "icono"));
+    var tile = crear("div", null);
+    rellenarTile(tile, canal.clave);
     cabecera.appendChild(tile);
 
     var textoCab = crear("div", "tarjeta-cabecera-texto");
@@ -551,9 +573,7 @@
   function fijarTileDetalle(claveCanal) {
     var tile = el("detalle-tile");
     vaciar(tile);
-    tile.className = ["habana", "sierpe", "une"].indexOf(claveCanal) >= 0
-      ? "tile-canal tile-" + claveCanal : "tile-canal tile-defecto";
-    tile.appendChild(icono(ICONO_CANAL[claveCanal] || "zap", "icono"));
+    rellenarTile(tile, claveCanal);
     refrescarIconos();
   }
 
