@@ -1,0 +1,21 @@
+#!/bin/bash
+# Publica un snapshot nuevo del panel en GitHub (data.json).
+# Lo corre el cron del VPS cada 30 min. La credencial git vive solo en
+# el VPS (~/.git-credentials, fuera de este repo): ver README.md.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+~/electric_bot/.venv/bin/python exportar_panel.py \
+    --db-dir ~/electric_bot/db \
+    --config-dir ~/electric_bot/config \
+    --salida data.json
+
+if git diff --quiet -- data.json; then
+    echo "$(date -u +%FT%TZ) sin cambios; nada que publicar"
+    exit 0
+fi
+
+git add data.json
+git commit -q -m "datos: snapshot $(date -u +%FT%TZ)"
+git push -q origin main
+echo "$(date -u +%FT%TZ) snapshot publicado"
