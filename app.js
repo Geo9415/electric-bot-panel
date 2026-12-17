@@ -403,7 +403,7 @@
     if (circuito.estado === "sin_luz" && desde && esNumero(circuito.duracion_min)) {
       return minutosAhumanos(circuito.duracion_min) + " · Desde: " + fechaLocal(desde);
     }
-    if (circuito.estado === "con_luz") return "Sin apagón";
+    if (circuito.estado === "con_luz") return "Con Servicio";
     return "Sin datos";
   }
 
