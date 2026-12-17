@@ -61,7 +61,7 @@ de Electric_bot.
   `suscripciones` (defecto: `<db-dir>/bot.db`; si no existe, `{}`).
 - Circuitos y nombres salen de `config/*.json` (`clave`, `nombre`,
   `senales[].clave/nombre`); sin config, usa los de reserva:
-  habana → A800, sierpe → C50/L1675, une → MV.
+  habana → A800, sierpe → C50, une → MV.
 - Estado: el tipo del último evento (`CORTE` → `sin_luz`,
   `RESTABLECIMIENTO` → `con_luz`, sin eventos → `desconocido`);
   `duracion_min` = minutos desde ese evento hasta el momento de la
@@ -81,7 +81,8 @@ de Electric_bot.
   **visible** con su color estable (`CIRCUIT_COLORS` en `app.js`:
   A800 azul, C50 violeta —el fusionado Sierpe usa la clave principal y
   su rótulo visible es «La Sierpe-Sancti Spíritus» vía
-  `nombre_visible`—, MV ámbar, paleta de reserva cíclica por hash
+  `nombre_visible`—, P314+P319 rosa (vigilancia combinada de La Habana),
+  MV ámbar, paleta de reserva cíclica por hash
   de la clave para claves futuras), función escalón (`step: "end"`):
   línea tenue cerca de la base de su carril con luz, banda intensa de
   color a todo el ancho del carril durante el apagón y
@@ -96,6 +97,16 @@ de Electric_bot.
   señal está en corte sin restablecer. `ultimos_eventos` mezcla las
   señales (tope 10) y cada evento lleva `"circuito"` con su clave de
   origen; la serie global cuenta el fusionado como 1 circuito.
+- Vigilancias combinadas: `config/<canal>.json` puede traer
+  `vigilancias` (p. ej. `{"clave": "P314+P319", "nombre": "P314 + P319",
+  "circuitos": ["P314", "P319"]}`). Cada vigilancia se exporta como **un
+  circuito más** con su propia clave (`P314+P319`), usando los eventos
+  combinados que el bot guarda en `eventos` bajo esa clave. Su
+  `nombre_visible` sale del `nombre` de la vigilancia (`NOMBRES_VISIBLE`
+  incluye `P314+P319` → «P314 + P319»). Las suscripciones del bot a
+  `canal/<clave_vigilancia>` resuelven a ese circuito y el dueño las ve
+  como cualquier otro. La vigilancia de La Habana no tiene pin propio en
+  el mapa (misma zona que A800).
 - Campos v3 (aditivos y retrocompatibles: los anteriores quedan
   intactos y el frontend degrada si faltan): por circuito,
   `promedio_apagon_min_24h` y `promedio_apagon_min_7d` (media entera

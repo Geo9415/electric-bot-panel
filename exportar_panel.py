@@ -38,7 +38,7 @@ _TZ_CUBA = timezone(timedelta(hours=-4))
 # Valores por defecto si no hay config/<canal>.json utilizable.
 CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("habana", "Habana", [("A800", "Circuito A800")]),
-    ("sierpe", "Sierpe", [("C50", "Circuito C50"), ("L1675", "Circuito L1675")]),
+    ("sierpe", "Sierpe", [("C50", "Circuito C50")]),
     ("une", "Une", [("MV", "Circuito MV")]),
 ]
 
@@ -50,6 +50,7 @@ CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
 NOMBRES_VISIBLE: dict[str, str] = {
     "A800": "A800-La Habana",
     "C50": "La Sierpe-Sancti Spíritus",
+    "P314+P319": "P314 + P319",
     "MV": "Montes Verdes-Granma",
 }
 
@@ -123,6 +124,23 @@ def _canales(config_dir: Path) -> list[dict]:
                         if not (isinstance(nombre_s, str) and nombre_s):
                             nombre_s = f"Circuito {senal['clave']}"
                         circuitos.append((senal["clave"], nombre_s))
+            # Vigilancias combinadas (p. ej. P314+P319): cada una se
+            # exporta como un circuito propio; sus eventos viven en la
+            # tabla eventos bajo la clave de la vigilancia.
+            vigilancias: list[tuple[str, str]] = []
+            lista_vig = datos.get("vigilancias")
+            if isinstance(lista_vig, list):
+                for vig in lista_vig:
+                    if not isinstance(vig, dict):
+                        continue
+                    clave_v = vig.get("clave")
+                    if not (isinstance(clave_v, str) and clave_v.strip()):
+                        continue
+                    clave_v = clave_v.strip()
+                    nombre_v = vig.get("nombre")
+                    if not (isinstance(nombre_v, str) and nombre_v.strip()):
+                        nombre_v = clave_v
+                    vigilancias.append((clave_v, nombre_v.strip()))
             # Fusión de señales: solo si la config pide unificar y da
             # nombre unificado. Sin ambos, el canal se exporta señal a
             # señal como hasta ahora.
@@ -138,6 +156,7 @@ def _canales(config_dir: Path) -> list[dict]:
                 "nombre": nombre,
                 "config": datos,
                 "circuitos": circuitos,
+                "vigilancias": vigilancias,
                 "unificar": unificar,
                 "nombre_unificado": nombre_unificado.strip() if unificar else None,
             }
@@ -148,6 +167,7 @@ def _canales(config_dir: Path) -> list[dict]:
                 "nombre": nombre,
                 "config": None,
                 "circuitos": list(circuitos),
+                "vigilancias": [],
                 "unificar": False,
                 "nombre_unificado": None,
             }
@@ -768,6 +788,7 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                 print(f"aviso: no se pudo abrir {ruta}: {exc}", file=sys.stderr)
         try:
             circuitos = []
+            mapa: dict[str, str] = {}
             if canal.get("unificar") and canal["circuitos"]:
                 nombre_unificado = canal.get("nombre_unificado") or canal["nombre"]
                 registro_fusion: list[tuple[datetime, str]] = []
@@ -782,7 +803,7 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                 )
                 eventos_por_circuito.append(registro_fusion)
                 clave_principal = canal["circuitos"][0][0]
-                mapas_por_canal[canal["clave"]] = {
+                mapa = {
                     clave_senal: clave_principal
                     for clave_senal, _nombre_senal in canal["circuitos"]
                 }
@@ -791,10 +812,21 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                     registro = []
                     circuitos.append(_circuito(con, clave, nombre, ahora, registro))
                     eventos_por_circuito.append(registro)
-                mapas_por_canal[canal["clave"]] = {
-                    clave_senal: clave_senal
-                    for clave_senal, _nombre_senal in canal["circuitos"]
-                }
+                    mapa[clave] = clave
+            # Vigilancias combinadas del canal (p. ej. P314+P319): se
+            # exportan como un circuito mas con su clave (los eventos
+            # combinados estan en la tabla eventos bajo esa clave) y la
+            # suscripcion del bot (canal/clave_vigilancia) resuelve a el.
+            for clave_vig, nombre_vig in canal.get("vigilancias") or []:
+                if any(c["clave"] == clave_vig for c in circuitos):
+                    continue
+                registro = []
+                circuitos.append(
+                    _circuito(con, clave_vig, nombre_vig, ahora, registro)
+                )
+                eventos_por_circuito.append(registro)
+                mapa[clave_vig] = clave_vig
+            mapas_por_canal[canal["clave"]] = mapa
             for circuito in circuitos:
                 claves_fusionadas.append(f"{canal['clave']}/{circuito['clave']}")
         finally:

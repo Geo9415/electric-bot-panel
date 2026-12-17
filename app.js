@@ -89,10 +89,12 @@
   }
 
   /* Color estable por circuito (gráfico de carriles y sparklines).
-   * El fusionado «La Sierpe» usa la clave principal C50: violeta. */
+   * El fusionado «La Sierpe» usa la clave principal C50: violeta.
+   * P314+P319 es la vigilancia combinada de La Habana: rosa. */
   var CIRCUIT_COLORS = {
     A800: "#38bdf8",
     C50: "#a78bfa",
+    "P314+P319": "#f472b6",
     MV: "#fbbf24"
   };
   /* Reserva cíclica para cualquier clave futura: se elige por hash
@@ -163,7 +165,8 @@
     A800: { lat: 23.11, lon: -82.37, provincia: "La Habana" },
     C50: { lat: 21.93, lon: -79.44, provincia: "Sancti Spíritus / La Sierpe" },
     MV: { lat: 20.38, lon: -76.64, provincia: "Granma" }
-    /* L1675: sin pin, comparte zona con C50 */
+    /* P314+P319 (vigilancia combinada de La Habana): sin pin propio,
+     * comparte zona con A800; se ve en tarjetas, KPIs y gráficos. */
   };
 
   function proyectar(lon, lat) {
