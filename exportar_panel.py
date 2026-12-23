@@ -44,9 +44,9 @@ CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
 
 # Nombre visible uniforme por clave de circuito (decisión del dueño):
 # es el texto que el panel muestra como título en tarjetas, navegación,
-# mapa, carriles/leyenda y detalle. La fusionada de Sierpe usa la clave
-# principal (C50). Toda clave fuera de este mapa conserva tal cual el
-# nombre que trae su config (campo ``nombre``).
+# mapa, carriles/leyenda y detalle. C50 es hoy la única señal de Sierpe
+# (sin fusión en la config actual). Toda clave fuera de este mapa
+# conserva tal cual el nombre que trae su config (campo ``nombre``).
 NOMBRES_VISIBLE: dict[str, str] = {
     "A800": "A800-La Habana",
     "C50": "La Sierpe-Sancti Spíritus",
@@ -705,14 +705,17 @@ def _circuito_fusionado(
 def _suscripciones(
     ruta_bot: Path,
     mapas_por_canal: dict[str, dict[str, str]],
-    claves_fusionadas: list[str],
+    claves_senales: list[str],
 ) -> dict[str, list[str]]:
     """Suscripciones por usuario con la clave hasheada (sha256 del id).
 
     Lee ``usuarios`` y ``suscripciones`` de bot.db (solo lectura). El
-    rol ``owner`` queda suscrito a TODOS los circuitos fusionados.
-    Cada clave de circuito va ya fusionada (``canal/clave_principal``):
-    en un canal que unifica, cualquier señal suya mapea a la primera.
+    rol ``owner`` queda suscrito automáticamente a TODOS los circuitos
+    señal (``claves_senales``), pero NO a las vigilancias combinadas:
+    esas son señal virtual solo para suscritos y al owner solo le
+    aparecen con suscripción explícita en el bot. Cada clave de
+    circuito va ya resuelta (``canal/clave_principal``): en un canal
+    que unifica, cualquier señal suya mapea a la primera.
     Sin bot.db (o ante un error de lectura) devuelve {} sin romper el
     resto de la exportación. Nunca emite user_id en claro.
     """
@@ -756,7 +759,13 @@ def _suscripciones(
     for user_id in sorted(por_usuario):
         resumen = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
         if user_id in owners:
-            resultado[resumen] = list(claves_fusionadas)
+            # Todos los circuitos señal + cualquier suscripción explícita
+            # (p. ej. una vigilancia combinada a la que el dueño se suscribió).
+            lista_owner = list(claves_senales)
+            for clave in por_usuario[user_id]:
+                if clave not in lista_owner:
+                    lista_owner.append(clave)
+            resultado[resumen] = lista_owner
         else:
             resultado[resumen] = list(por_usuario[user_id])
     return resultado
@@ -772,7 +781,8 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
     canales: list[dict] = []
     eventos_por_circuito: list[list[tuple[datetime, str]]] = []
     mapas_por_canal: dict[str, dict[str, str]] = {}
-    claves_fusionadas: list[str] = []
+    # Circuitos señal (sin vigilancias): lista automática del owner.
+    claves_senales: list[str] = []
     for canal in _canales(config_dir):
         ruta = _ruta_db(db_dir, canal["clave"], canal["config"])
         con: sqlite3.Connection | None = None
@@ -807,16 +817,20 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                     clave_senal: clave_principal
                     for clave_senal, _nombre_senal in canal["circuitos"]
                 }
+                claves_senales.append(f"{canal['clave']}/{clave_principal}")
             else:
                 for clave, nombre in canal["circuitos"]:
                     registro = []
                     circuitos.append(_circuito(con, clave, nombre, ahora, registro))
                     eventos_por_circuito.append(registro)
                     mapa[clave] = clave
+                    claves_senales.append(f"{canal['clave']}/{clave}")
             # Vigilancias combinadas del canal (p. ej. P314+P319): se
             # exportan como un circuito mas con su clave (los eventos
             # combinados estan en la tabla eventos bajo esa clave) y la
             # suscripcion del bot (canal/clave_vigilancia) resuelve a el.
+            # No entran en claves_senales: el owner solo las ve con
+            # suscripcion explicita (senal virtual solo para suscritos).
             for clave_vig, nombre_vig in canal.get("vigilancias") or []:
                 if any(c["clave"] == clave_vig for c in circuitos):
                     continue
@@ -827,8 +841,6 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                 eventos_por_circuito.append(registro)
                 mapa[clave_vig] = clave_vig
             mapas_por_canal[canal["clave"]] = mapa
-            for circuito in circuitos:
-                claves_fusionadas.append(f"{canal['clave']}/{circuito['clave']}")
         finally:
             if con is not None:
                 con.close()
@@ -842,7 +854,7 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
         "canales": canales,
         "series_7d": _series_7d(eventos_por_circuito, ahora),
         "suscripciones": _suscripciones(
-            ruta_bot_db, mapas_por_canal, claves_fusionadas
+            ruta_bot_db, mapas_por_canal, claves_senales
         ),
     }
 

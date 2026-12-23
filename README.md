@@ -69,6 +69,13 @@ de Electric_bot.
 - `ultimas_24h`: solapa los intervalos `CORTE→RESTABLECIMIENTO` con
   las últimas 24 h; `null` si no hay eventos (o ningún corte: el
   tiempo previo al primer corte es desconocido y no se inventa).
+- Correcciones y eventos retroactivos (horario manual/ediciones del
+  canal en el bot): cada exportación reordena los eventos por
+  `(momento_utc, id)` y recalcula intervalos, `ultimas_24h`,
+  `serie_24h`, `dias_7`, series 7d y calendario desde `momento_utc`;
+  un evento corregido o insertado con momento pasado se refleja en
+  el siguiente snapshot. `ultimos_eventos[].duracion_min` se copia de
+  la DB (el bot lo recalcula al corregir).
 - Campos v2 (añadidos; todos los de v1 quedan intactos):
   `cortes_24h` (nº de `CORTE` en las últimas 24 h), `serie_24h`
   (24 valores cronológicos: minutos sin luz por hora; su suma coincide
@@ -79,9 +86,9 @@ de Electric_bot.
   circuito en t es su último evento ≤ t y la suma por punto es el nº
   de circuitos). El gráfico principal dibuja un carril por circuito
   **visible** con su color estable (`CIRCUIT_COLORS` en `app.js`:
-  A800 azul, C50 violeta —el fusionado Sierpe usa la clave principal y
-  su rótulo visible es «La Sierpe-Sancti Spíritus» vía
-  `nombre_visible`—, P314+P319 rosa (vigilancia combinada de La Habana),
+  A800 azul, C50 violeta —única señal de Sierpe; su rótulo visible es
+  «La Sierpe-Sancti Spíritus» vía `nombre_visible`—, P314+P319 rosa
+  (vigilancia combinada de La Habana),
   MV ámbar, paleta de reserva cíclica por hash
   de la clave para claves futuras), función escalón (`step: "end"`):
   línea tenue cerca de la base de su carril con luz, banda intensa de
@@ -90,13 +97,17 @@ de Electric_bot.
   (que queda en el JSON por compatibilidad). Los sparklines de las
   tarjetas usan el color del circuito (área más intensa en apagón
   actual) sobre `serie_24h`.
-- Fusión de señales: si `config/<canal>.json` trae `"unificar": true`
-  y `"nombre_unificado"`, todas sus señales se exportan como UN solo
-  circuito (clave de la primera señal, nombre unificado). Su estado e
-  intervalos salen de la **unión** de flujos: sin luz si cualquier
-  señal está en corte sin restablecer. `ultimos_eventos` mezcla las
-  señales (tope 10) y cada evento lleva `"circuito"` con su clave de
-  origen; la serie global cuenta el fusionado como 1 circuito.
+- Fusión de señales (genérica, solo si la config la pide): si
+  `config/<canal>.json` trae `"unificar": true` y `"nombre_unificado"`,
+  todas sus señales se exportan como UN solo circuito (clave de la
+  primera señal, nombre unificado). Su estado e intervalos salen del
+  flujo **último-evento-manda** (eventos ordenados por
+  `(momento_utc, id)`; manda el tipo del evento más reciente, igual
+  que en el bot: un `RESTABLECIMIENTO` de una señal cierra un corte
+  abierto por otra). `ultimos_eventos` mezcla las señales (tope 10)
+  y cada evento lleva `"circuito"` con su clave de origen; la serie
+  global cuenta el fusionado como 1 circuito. En la config actual
+  Sierpe NO fusiona: vigila solo C50, exportado como circuito normal.
 - Vigilancias combinadas: `config/<canal>.json` puede traer
   `vigilancias` (p. ej. `{"clave": "P314+P319", "nombre": "P314 + P319",
   "circuitos": ["P314", "P319"]}`). Cada vigilancia se exporta como **un
@@ -104,9 +115,11 @@ de Electric_bot.
   combinados que el bot guarda en `eventos` bajo esa clave. Su
   `nombre_visible` sale del `nombre` de la vigilancia (`NOMBRES_VISIBLE`
   incluye `P314+P319` → «P314 + P319»). Las suscripciones del bot a
-  `canal/<clave_vigilancia>` resuelven a ese circuito y el dueño las ve
-  como cualquier otro. La vigilancia de La Habana no tiene pin propio en
-  el mapa (misma zona que A800).
+  `canal/<clave_vigilancia>` resuelven a ese circuito, y solo aparece
+  en el filtro de quien la tenga suscrita: es una señal virtual solo
+  para suscritos y el dueño no la ve salvo suscripción explícita (no
+  entra en su lista automática de circuitos señal). La vigilancia de
+  La Habana no tiene pin propio en el mapa (misma zona que A800).
 - Campos v3 (aditivos y retrocompatibles: los anteriores quedan
   intactos y el frontend degrada si faltan): por circuito,
   `promedio_apagon_min_24h` y `promedio_apagon_min_7d` (media entera
@@ -122,9 +135,8 @@ de Electric_bot.
   como título en tarjetas, navegación lateral e inferior, pines del
   mapa, carriles y leyenda de los gráficos y cabecera del detalle.
   Mapa exacto por clave de circuito: `A800` →
-  «A800-La Habana», `C50` → «La Sierpe-Sancti Spíritus» (la fusionada
-  de Sierpe usa la clave principal C50) y `MV` →
-  «Montes Verdes-Granma». Toda clave futura fuera del mapa conserva tal
+  «A800-La Habana», `C50` → «La Sierpe-Sancti Spíritus» (C50 es la
+  única señal actual de Sierpe) y `MV` → «Montes Verdes-Granma». Toda clave futura fuera del mapa conserva tal
   cual su nombre de config (el campo `nombre`). El frontend usa
   `nombre_visible` y degrada a `nombre` si un JSON anterior no lo trae;
   la `clave` sigue siendo interna (ids, colores, suscripciones) y nunca
@@ -133,11 +145,14 @@ de Electric_bot.
 - Campos añadidos (retrocompatibles: los v1/v2 anteriores quedan
   intactos): por circuito, `serie_7d` (336 puntos `{t, estado}` cada
   30 min en la misma ventana que la global; estado
-  `con_luz`/`sin_luz`/`desconocido`, fusionado por unión si aplica);
+  `con_luz`/`sin_luz`/`desconocido`, con eventos sintéticos de
+  último-evento-manda si hay fusión);
   y a nivel global, `suscripciones`
   (`{"<sha256_hex(str(user_id))>": ["habana/A800", "sierpe/C50"]}`,
-  claves ya fusionadas como `canal/clave_principal`; el rol `owner`
-  queda suscrito a todos los circuitos). Sin `bot.db`, `{}`.
+  claves ya resueltas como `canal/clave_principal`; el rol `owner`
+  queda suscrito automáticamente a todos los circuitos señal, pero a
+  las vigilancias combinadas solo con suscripción explícita en el bot).
+  Sin `bot.db`, `{}`.
 - El frontend, abierto desde Telegram, calcula el mismo sha256 de su
   user_id y, si tiene entrada, muestra **solo** sus circuitos (KPIs,
   navegación, tarjetas, mapa e historial en carriles por circuito

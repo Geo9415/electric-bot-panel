@@ -89,7 +89,7 @@
   }
 
   /* Color estable por circuito (gráfico de carriles y sparklines).
-   * El fusionado «La Sierpe» usa la clave principal C50: violeta.
+   * C50 (única señal de Sierpe): violeta.
    * P314+P319 es la vigilancia combinada de La Habana: rosa. */
   var CIRCUIT_COLORS = {
     A800: "#38bdf8",
@@ -115,8 +115,8 @@
   }
 
   /* Nombre visible uniforme: viene del JSON («nombre_visible», calculado
-   * en exportar_panel.py por clave de circuito; la fusionada usa la de
-   * C50). Con un JSON anterior sin ese campo se degrada al nombre de la
+   * en exportar_panel.py por clave de circuito; C50 es la única señal
+   * de Sierpe). Con un JSON anterior sin ese campo se degrada al nombre de la
    * config («nombre»). Nunca se usa la clave sola como título visible:
    * la clave queda solo para ids, colores y búsquedas internas. */
   function nombreVisibleCircuito(circuito) {
