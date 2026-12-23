@@ -50,7 +50,6 @@ CANALES_DEFECTO: list[tuple[str, str, list[tuple[str, str]]]] = [
 NOMBRES_VISIBLE: dict[str, str] = {
     "A800": "A800-La Habana",
     "C50": "La Sierpe-Sancti Spíritus",
-    "P314+P319": "P314 + P319",
     "MV": "Montes Verdes-Granma",
 }
 
@@ -124,23 +123,6 @@ def _canales(config_dir: Path) -> list[dict]:
                         if not (isinstance(nombre_s, str) and nombre_s):
                             nombre_s = f"Circuito {senal['clave']}"
                         circuitos.append((senal["clave"], nombre_s))
-            # Vigilancias combinadas (p. ej. P314+P319): cada una se
-            # exporta como un circuito propio; sus eventos viven en la
-            # tabla eventos bajo la clave de la vigilancia.
-            vigilancias: list[tuple[str, str]] = []
-            lista_vig = datos.get("vigilancias")
-            if isinstance(lista_vig, list):
-                for vig in lista_vig:
-                    if not isinstance(vig, dict):
-                        continue
-                    clave_v = vig.get("clave")
-                    if not (isinstance(clave_v, str) and clave_v.strip()):
-                        continue
-                    clave_v = clave_v.strip()
-                    nombre_v = vig.get("nombre")
-                    if not (isinstance(nombre_v, str) and nombre_v.strip()):
-                        nombre_v = clave_v
-                    vigilancias.append((clave_v, nombre_v.strip()))
             # Fusión de señales: solo si la config pide unificar y da
             # nombre unificado. Sin ambos, el canal se exporta señal a
             # señal como hasta ahora.
@@ -156,7 +138,6 @@ def _canales(config_dir: Path) -> list[dict]:
                 "nombre": nombre,
                 "config": datos,
                 "circuitos": circuitos,
-                "vigilancias": vigilancias,
                 "unificar": unificar,
                 "nombre_unificado": nombre_unificado.strip() if unificar else None,
             }
@@ -167,7 +148,6 @@ def _canales(config_dir: Path) -> list[dict]:
                 "nombre": nombre,
                 "config": None,
                 "circuitos": list(circuitos),
-                "vigilancias": [],
                 "unificar": False,
                 "nombre_unificado": None,
             }
@@ -705,17 +685,16 @@ def _circuito_fusionado(
 def _suscripciones(
     ruta_bot: Path,
     mapas_por_canal: dict[str, dict[str, str]],
-    claves_senales: list[str],
+    claves_circuitos: list[str],
 ) -> dict[str, list[str]]:
     """Suscripciones por usuario con la clave hasheada (sha256 del id).
 
     Lee ``usuarios`` y ``suscripciones`` de bot.db (solo lectura). El
-    rol ``owner`` queda suscrito automáticamente a TODOS los circuitos
-    señal (``claves_senales``), pero NO a las vigilancias combinadas:
-    esas son señal virtual solo para suscritos y al owner solo le
-    aparecen con suscripción explícita en el bot. Cada clave de
-    circuito va ya resuelta (``canal/clave_principal``): en un canal
-    que unifica, cualquier señal suya mapea a la primera.
+    rol ``owner`` queda suscrito a TODOS los circuitos exportados.
+    Cada clave de circuito va ya resuelta (``canal/clave_principal``):
+    en un canal que unifica, cualquier señal suya mapea a la primera.
+    Las suscripciones a circuitos ya no exportados (claves retiradas
+    que sigan en bot.db) se omiten: no se emiten en el JSON.
     Sin bot.db (o ante un error de lectura) devuelve {} sin romper el
     resto de la exportación. Nunca emite user_id en claro.
     """
@@ -743,6 +722,7 @@ def _suscripciones(
     owners = {
         fila["user_id"] for fila in usuarios if fila["rol"] == "owner"
     }
+    exportados = set(claves_circuitos)
     por_usuario: dict[int, list[str]] = {fila["user_id"]: [] for fila in usuarios}
     for fila in filas_subs:
         user_id = fila["user_id"]
@@ -751,6 +731,8 @@ def _suscripciones(
         mapa = mapas_por_canal.get(canal_clave, {})
         clave_fusionada = mapa.get(senal, senal)
         clave_circuito = f"{canal_clave}/{clave_fusionada}"
+        if clave_circuito not in exportados:
+            continue  # clave retirada que sigue en bot.db: se ignora
         lista = por_usuario.setdefault(user_id, [])
         if clave_circuito not in lista:
             lista.append(clave_circuito)
@@ -759,13 +741,7 @@ def _suscripciones(
     for user_id in sorted(por_usuario):
         resumen = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
         if user_id in owners:
-            # Todos los circuitos señal + cualquier suscripción explícita
-            # (p. ej. una vigilancia combinada a la que el dueño se suscribió).
-            lista_owner = list(claves_senales)
-            for clave in por_usuario[user_id]:
-                if clave not in lista_owner:
-                    lista_owner.append(clave)
-            resultado[resumen] = lista_owner
+            resultado[resumen] = list(claves_circuitos)
         else:
             resultado[resumen] = list(por_usuario[user_id])
     return resultado
@@ -781,8 +757,8 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
     canales: list[dict] = []
     eventos_por_circuito: list[list[tuple[datetime, str]]] = []
     mapas_por_canal: dict[str, dict[str, str]] = {}
-    # Circuitos señal (sin vigilancias): lista automática del owner.
-    claves_senales: list[str] = []
+    # Circuitos exportados (señales, o la principal si hay fusión).
+    claves_circuitos: list[str] = []
     for canal in _canales(config_dir):
         ruta = _ruta_db(db_dir, canal["clave"], canal["config"])
         con: sqlite3.Connection | None = None
@@ -817,29 +793,14 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
                     clave_senal: clave_principal
                     for clave_senal, _nombre_senal in canal["circuitos"]
                 }
-                claves_senales.append(f"{canal['clave']}/{clave_principal}")
+                claves_circuitos.append(f"{canal['clave']}/{clave_principal}")
             else:
                 for clave, nombre in canal["circuitos"]:
                     registro = []
                     circuitos.append(_circuito(con, clave, nombre, ahora, registro))
                     eventos_por_circuito.append(registro)
                     mapa[clave] = clave
-                    claves_senales.append(f"{canal['clave']}/{clave}")
-            # Vigilancias combinadas del canal (p. ej. P314+P319): se
-            # exportan como un circuito mas con su clave (los eventos
-            # combinados estan en la tabla eventos bajo esa clave) y la
-            # suscripcion del bot (canal/clave_vigilancia) resuelve a el.
-            # No entran en claves_senales: el owner solo las ve con
-            # suscripcion explicita (senal virtual solo para suscritos).
-            for clave_vig, nombre_vig in canal.get("vigilancias") or []:
-                if any(c["clave"] == clave_vig for c in circuitos):
-                    continue
-                registro = []
-                circuitos.append(
-                    _circuito(con, clave_vig, nombre_vig, ahora, registro)
-                )
-                eventos_por_circuito.append(registro)
-                mapa[clave_vig] = clave_vig
+                    claves_circuitos.append(f"{canal['clave']}/{clave}")
             mapas_por_canal[canal["clave"]] = mapa
         finally:
             if con is not None:
@@ -854,7 +815,7 @@ def generar(db_dir: Path, config_dir: Path, ahora: datetime,
         "canales": canales,
         "series_7d": _series_7d(eventos_por_circuito, ahora),
         "suscripciones": _suscripciones(
-            ruta_bot_db, mapas_por_canal, claves_senales
+            ruta_bot_db, mapas_por_canal, claves_circuitos
         ),
     }
 

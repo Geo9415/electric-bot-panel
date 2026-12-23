@@ -87,9 +87,8 @@ de Electric_bot.
   de circuitos). El gráfico principal dibuja un carril por circuito
   **visible** con su color estable (`CIRCUIT_COLORS` en `app.js`:
   A800 azul, C50 violeta —única señal de Sierpe; su rótulo visible es
-  «La Sierpe-Sancti Spíritus» vía `nombre_visible`—, P314+P319 rosa
-  (vigilancia combinada de La Habana),
-  MV ámbar, paleta de reserva cíclica por hash
+  «La Sierpe-Sancti Spíritus» vía `nombre_visible`—, MV ámbar,
+  paleta de reserva cíclica por hash
   de la clave para claves futuras), función escalón (`step: "end"`):
   línea tenue cerca de la base de su carril con luz, banda intensa de
   color a todo el ancho del carril durante el apagón y
@@ -108,18 +107,13 @@ de Electric_bot.
   y cada evento lleva `"circuito"` con su clave de origen; la serie
   global cuenta el fusionado como 1 circuito. En la config actual
   Sierpe NO fusiona: vigila solo C50, exportado como circuito normal.
-- Vigilancias combinadas: `config/<canal>.json` puede traer
-  `vigilancias` (p. ej. `{"clave": "P314+P319", "nombre": "P314 + P319",
-  "circuitos": ["P314", "P319"]}`). Cada vigilancia se exporta como **un
-  circuito más** con su propia clave (`P314+P319`), usando los eventos
-  combinados que el bot guarda en `eventos` bajo esa clave. Su
-  `nombre_visible` sale del `nombre` de la vigilancia (`NOMBRES_VISIBLE`
-  incluye `P314+P319` → «P314 + P319»). Las suscripciones del bot a
-  `canal/<clave_vigilancia>` resuelven a ese circuito, y solo aparece
-  en el filtro de quien la tenga suscrita: es una señal virtual solo
-  para suscritos y el dueño no la ve salvo suscripción explícita (no
-  entra en su lista automática de circuitos señal). La vigilancia de
-  La Habana no tiene pin propio en el mapa (misma zona que A800).
+- Señales combinadas virtuales (retiradas dic-2026, junto con el
+  mecanismo en el bot): el exportador ya no genera circuitos más
+  allá de las `senales` de cada canal (o el circuito fusionado si la
+  config pide unificar). El contrato de `data.json` ya no trae
+  circuitos combinados: los eventos de claves retiradas que queden
+  en las DBs se ignoran y las suscripciones a claves no exportadas
+  se omiten (ver `suscripciones` abajo).
 - Campos v3 (aditivos y retrocompatibles: los anteriores quedan
   intactos y el frontend degrada si faltan): por circuito,
   `promedio_apagon_min_24h` y `promedio_apagon_min_7d` (media entera
@@ -150,9 +144,8 @@ de Electric_bot.
   y a nivel global, `suscripciones`
   (`{"<sha256_hex(str(user_id))>": ["habana/A800", "sierpe/C50"]}`,
   claves ya resueltas como `canal/clave_principal`; el rol `owner`
-  queda suscrito automáticamente a todos los circuitos señal, pero a
-  las vigilancias combinadas solo con suscripción explícita en el bot).
-  Sin `bot.db`, `{}`.
+  queda suscrito a todos los circuitos exportados. Las suscripciones
+  a circuitos ya no exportados se omiten). Sin `bot.db`, `{}`.
 - El frontend, abierto desde Telegram, calcula el mismo sha256 de su
   user_id y, si tiene entrada, muestra **solo** sus circuitos (KPIs,
   navegación, tarjetas, mapa e historial en carriles por circuito
